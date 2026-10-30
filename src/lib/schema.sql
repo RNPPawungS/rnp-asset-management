@@ -1,0 +1,83 @@
+CREATE TABLE IF NOT EXISTS members (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  employee_code TEXT, -- รหัสพนักงาน
+  email TEXT,
+  department TEXT,
+  role TEXT NOT NULL DEFAULT 'member', -- admin | staff | member
+  phone TEXT,
+  is_custodian INTEGER NOT NULL DEFAULT 0, -- listed in the custodian list (ผู้ดูแล)
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS categories (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL UNIQUE,
+  color TEXT NOT NULL DEFAULT '#6366f1'
+);
+CREATE TABLE IF NOT EXISTS tags (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL UNIQUE
+);
+CREATE TABLE IF NOT EXISTS locations (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  description TEXT,
+  address TEXT
+);
+CREATE TABLE IF NOT EXISTS kits (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  description TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS assets (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  code TEXT NOT NULL UNIQUE,
+  rnp_code TEXT, -- organisation's own asset number
+  title TEXT NOT NULL,
+  description TEXT,
+  category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL,
+  location_id INTEGER REFERENCES locations(id) ON DELETE SET NULL,
+  kit_id INTEGER REFERENCES kits(id) ON DELETE SET NULL,
+  custodian_id INTEGER REFERENCES members(id) ON DELETE SET NULL, -- ผู้ดูแล (from the custodian list)
+  holder_id INTEGER REFERENCES members(id) ON DELETE SET NULL, -- ผู้ถือครอง (any holder)
+  status TEXT NOT NULL DEFAULT 'available', -- available | in_custody | checked_out | maintenance | retired
+  serial_number TEXT,
+  value REAL,
+  purchase_date TEXT,
+  image TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS asset_tags (
+  asset_id INTEGER NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
+  tag_id INTEGER NOT NULL REFERENCES tags(id) ON DELETE CASCADE,
+  PRIMARY KEY (asset_id, tag_id)
+);
+CREATE TABLE IF NOT EXISTS bookings (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  custodian_id INTEGER REFERENCES members(id) ON DELETE SET NULL,
+  start_at TEXT NOT NULL,
+  end_at TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'draft', -- draft | reserved | ongoing | completed | cancelled
+  notes TEXT,
+  created_by INTEGER REFERENCES members(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS booking_assets (
+  booking_id INTEGER NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
+  asset_id INTEGER NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
+  PRIMARY KEY (booking_id, asset_id)
+);
+CREATE TABLE IF NOT EXISTS activities (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  asset_id INTEGER REFERENCES assets(id) ON DELETE CASCADE,
+  booking_id INTEGER REFERENCES bookings(id) ON DELETE CASCADE,
+  actor_id INTEGER REFERENCES members(id) ON DELETE SET NULL,
+  type TEXT NOT NULL, -- note | created | updated | custody | release | checkout | checkin | location | booking
+  message TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_act_asset ON activities(asset_id);
+CREATE INDEX IF NOT EXISTS idx_assets_status ON assets(status);

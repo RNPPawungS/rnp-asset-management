@@ -1,0 +1,13 @@
+# Installs RNP Assets when DEPLOY-NOW appears. Log: /var/log/rnp-assets-deploy.log
+# A git clone pulls the latest version from GitHub (update.sh); otherwise the uploaded files are installed.
+[Unit]
+Description=Install RNP Assets from /root/asset-management
+
+[Service]
+Type=oneshot
+WorkingDirectory=/root/asset-management
+ExecStartPre=/bin/rm -f /root/asset-management/DEPLOY-NOW
+ExecStartPre=/bin/sh -c "sed -i 's/\\r$$//' deploy/*.sh"
+ExecStart=/bin/sh -c "if [ -d .git ]; then exec /bin/bash deploy/update.sh; else exec /bin/bash deploy/install.sh; fi"
+StandardOutput=append:/var/log/rnp-assets-deploy.log
+StandardError=append:/var/log/rnp-assets-deploy.log

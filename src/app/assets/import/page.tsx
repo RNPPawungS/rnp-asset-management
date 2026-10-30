@@ -1,0 +1,32 @@
+import { Flash, PageHeader } from "@/components/ui";
+import { importAssets } from "../../actions";
+
+export default async function ImportAssets({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
+  const sp = await searchParams;
+  return (
+    <>
+      <PageHeader title="นำเข้าทรัพย์สินจาก CSV" subtitle="หมวดหมู่และสถานที่ที่ยังไม่มีในระบบจะถูกสร้างให้อัตโนมัติ" />
+      <Flash sp={sp} />
+      <form action={importAssets} className="card space-y-4 p-6">
+        <div className="rounded-lg bg-zinc-50 p-4 text-sm text-zinc-600">
+          คอลัมน์ที่รองรับ (แถวแรกเป็นหัวตาราง):
+          <code className="mt-2 block rounded bg-white p-2 text-xs">title,description,category,location,serial_number,value,purchase_date,rnp_code,holder_code</code>
+          <span className="mt-1 block text-xs">holder_code คือรหัสพนักงานของผู้ถือครอง (ถ้ามี)</span>
+          <a href="/api/export?template=1" className="mt-2 inline-block text-orange-700 hover:underline">ดาวน์โหลดไฟล์ตัวอย่าง</a>
+        </div>
+        <label className="block">
+          <span className="label">เลือกไฟล์ .csv</span>
+          <input type="file" name="file" accept=".csv,text/csv" className="input" />
+        </label>
+        <label className="block">
+          <span className="label">หรือวางข้อมูล CSV</span>
+          <textarea name="csv" rows={8} className="input font-mono text-xs" placeholder={"title,description,category,location,serial_number,value,purchase_date,rnp_code\niPad Air,,คอมพิวเตอร์,สำนักงานใหญ่ ชั้น 3,IPAD-01,24900,2025-05-01,RNP-IT-68-0100"} />
+        </label>
+        <div className="flex justify-end gap-2">
+          <a href="/assets" className="btn-secondary">ยกเลิก</a>
+          <button className="btn-primary">นำเข้า</button>
+        </div>
+      </form>
+    </>
+  );
+}

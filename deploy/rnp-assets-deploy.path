@@ -1,0 +1,9 @@
+# Starts rnp-assets-deploy.service when a file named DEPLOY-NOW is uploaded to the source folder.
+[Unit]
+Description=Watch for /root/asset-management/DEPLOY-NOW
+
+[Path]
+PathExists=/root/asset-management/DEPLOY-NOW
+
+[Install]
+WantedBy=multi-user.target

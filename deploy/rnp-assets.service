@@ -1,0 +1,20 @@
+[Unit]
+Description=RNP Assets (asset management web app)
+After=network.target
+
+[Service]
+Type=simple
+User=rnpassets
+Group=rnpassets
+WorkingDirectory=/opt/rnp-assets/current
+EnvironmentFile=/etc/rnp-assets/rnp-assets.env
+ExecStart=/usr/bin/env node node_modules/next/dist/bin/next start -H 127.0.0.1 -p ${PORT}
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target
