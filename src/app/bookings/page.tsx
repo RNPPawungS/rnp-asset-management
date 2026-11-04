@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ColumnFilter, ListTools } from "@/components/list-tools";
 import { all } from "@/lib/db";
 import { BOOKING_STATUS, bookingDisplayStatus } from "@/lib/util";
 import { getI18n } from "@/lib/i18n/server";
@@ -25,12 +26,13 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
           <Link key={k} href={`/bookings?status=${k}`} className={`-mb-px border-b-2 px-3 py-2 text-sm ${tab === k ? "border-orange-600 font-medium text-orange-700" : "border-transparent text-zinc-500 hover:text-zinc-800"}`}>{t(label)}</Link>
         ))}
       </div>
-      <div className="card overflow-x-auto">
+      <ListTools id="booking-list" className="card overflow-hidden">
+        <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-zinc-100">
-          <thead className="bg-zinc-50"><tr><th className="th">{t("การจอง")}</th><th className="th">{t("สถานะ")}</th><th className="th">{t("ผู้ยืม")}</th><th className="th">{t("เริ่ม")}</th><th className="th">{t("สิ้นสุด")}</th><th className="th text-right">{t("จำนวน")}</th></tr></thead>
+          <thead className="bg-zinc-50"><tr><th className="th"><ColumnFilter label={t("การจอง")} /></th><th className="th">{t("สถานะ")}</th><th className="th">{t("ผู้ยืม")}</th><th className="th">{t("เริ่ม")}</th><th className="th">{t("สิ้นสุด")}</th><th className="th text-right">{t("จำนวน")}</th></tr></thead>
           <tbody className="divide-y divide-zinc-100">
             {bookings.map((b) => (
-              <tr key={b.id} className="hover:bg-zinc-50">
+              <tr key={b.id} className="hover:bg-zinc-50" data-item="">
                 <td className="td"><Link href={`/bookings/${b.id}`} className="font-medium hover:underline">{b.name}</Link></td>
                 <td className="td"><BookingStatus status={bookingDisplayStatus(b)} /></td>
                 <td className="td">{b.custodian ?? "-"}</td>
@@ -41,8 +43,9 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
             ))}
           </tbody>
         </table>
+        </div>
         {bookings.length === 0 && <Empty>{BOOKING_STATUS[tab]?.label ? t("ไม่มีการจองในสถานะ \"{status}\"", { status: t(BOOKING_STATUS[tab].label) }) : t("ไม่มีการจองในรายการนี้")}</Empty>}
-      </div>
+      </ListTools>
     </>
   );
 }

@@ -8,8 +8,6 @@ export const QUICK_FILTER_SCRIPT = `(function () {
   if (!form || form.dataset.ready) return;
   form.dataset.ready = "1";
   var rows = Array.prototype.slice.call(document.querySelectorAll("tr[data-row]"));
-  var count = document.getElementById("asset-count");
-  var empty = document.getElementById("asset-empty");
   var exportLink = document.getElementById("export-link");
   var keys = ["status", "category", "location", "holder", "custodian"];
   var timer;
@@ -19,16 +17,14 @@ export const QUICK_FILTER_SCRIPT = `(function () {
   function apply() {
     var terms = val("q").toLowerCase().split(/\\s+/).filter(Boolean);
     var tag = val("tag");
-    var shown = 0;
     rows.forEach(function (r) {
       var ok = terms.every(function (t) { return r.dataset.search.indexOf(t) !== -1; }) &&
         keys.every(function (k) { var v = val(k); return !v || r.dataset[k] === v; }) &&
         (!tag || (r.dataset.tag || "").indexOf("," + tag + ",") !== -1);
-      r.hidden = !ok;
-      if (ok) shown++;
+      // Pagination (list-paging.ts) owns row visibility; mark rows this filter excludes and let it re-apply.
+      if (ok) r.removeAttribute("data-off"); else r.setAttribute("data-off", "");
     });
-    if (count) count.textContent = shown;
-    if (empty) empty.hidden = shown > 0;
+    document.dispatchEvent(new Event("list:refresh"));
     var params = new URLSearchParams();
     ["q", "tag"].concat(keys).forEach(function (k) { if (val(k)) params.set(k, val(k)); });
     var qs = params.toString();

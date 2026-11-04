@@ -375,4 +375,17 @@ export const EN: Record<string, string> = {
   "เช็คเอาท์ให้ {name} (การจอง \"{booking}\")": "Checked out to {name} (booking \"{booking}\")",
   "เช็คอินคืนจาก {name} (การจอง \"{booking}\")": "Checked in from {name} (booking \"{booking}\")",
   "รับคืนจาก {name} (ลบออกจากรายชื่อผู้ถือครอง)": "Released from {name} (removed from the holder list)",
+  // Pagination & list filter
+  "แสดง {from}–{to} จาก {n} รายการ": "Showing {from}–{to} of {n}",
+  "(กรองจากทั้งหมด {total})": "(filtered from {total})",
+  "หน้าก่อนหน้า": "Previous page",
+  "หน้าถัดไป": "Next page",
+  "กรอง{label}": "Filter {label}",
+  "กรอง...": "Filter...",
+  "ล้างตัวกรอง": "Reset filter",
+  "ชื่อทรัพย์สิน": "asset name",
+  "ชื่อการจอง": "booking name",
+  "เลือกรายการเพื่อพิมพ์ป้าย QR": "Tick rows to print QR labels",
+  "แสดงต่อหน้า": "Per page",
+  "ไม่พบรายการที่ตรงกับตัวกรอง": "No items match the filter",
 };

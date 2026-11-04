@@ -4,6 +4,7 @@ import { ASSET_STATUS } from "@/lib/util";
 import { getI18n } from "@/lib/i18n/server";
 import { AssetStatus, CategoryBadge, Flash, PageHeader, Thumb } from "@/components/ui";
 import { QuickFilter } from "@/components/quick-filter-client";
+import { ColumnFilter, ListTools } from "@/components/list-tools";
 
 const FILTERS = ["q", "status", "category", "location", "holder", "custodian", "tag"] as const;
 
@@ -83,17 +84,16 @@ export default async function Assets({ searchParams }: { searchParams: Promise<R
       </form>
 
       <form id="labels" action="/labels" />
-      <div className="card overflow-hidden">
-        <div className="flex items-center justify-between border-b border-zinc-100 px-4 py-2 text-sm text-zinc-500">
-          <span>{t("แสดง")} <b id="asset-count" className="text-zinc-800">{assets.length}</b> {t("จาก {n} รายการ · เลือกรายการเพื่อพิมพ์ป้าย QR", { n: assets.length })}</span>
-          <button form="labels" className="btn-secondary btn-sm">🖨️ {t("พิมพ์ป้าย QR")}</button>
-        </div>
+      <ListTools
+        id="asset-list" className="card overflow-hidden" resetForm="asset-filter" emptyText={t("ไม่พบทรัพย์สินตามเงื่อนไข")}
+        extra={<button form="labels" className="btn-secondary btn-sm" title={t("เลือกรายการเพื่อพิมพ์ป้าย QR")}>🖨️ {t("พิมพ์ป้าย QR")}</button>}
+      >
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-zinc-100">
             <thead className="bg-zinc-50">
               <tr>
                 <th className="th w-8"></th>
-                <th className="th">{t("รหัส RNP")}</th>
+                <th className="th"><ColumnFilter label={t("รหัส RNP")} /></th>
                 <th className="th">{t("ทรัพย์สิน")}</th>
                 <th className="th">{t("สถานะ")}</th>
                 <th className="th">{t("หมวดหมู่")}</th>
@@ -106,7 +106,7 @@ export default async function Assets({ searchParams }: { searchParams: Promise<R
             <tbody className="divide-y divide-zinc-100">
               {assets.map((a) => (
                 <tr
-                  key={a.id} className="hover:bg-zinc-50" data-row=""
+                  key={a.id} className="hover:bg-zinc-50" data-row="" data-item="" data-key={a.rnp_code ?? ""}
                   data-search={searchText(a)} data-status={a.status} data-category={a.category_id ?? ""}
                   data-location={a.location_id ?? ""} data-holder={a.holder_id ?? ""} data-custodian={a.custodian_id ?? ""}
                   data-tag={a.tag_ids ?? ""}
@@ -132,9 +132,9 @@ export default async function Assets({ searchParams }: { searchParams: Promise<R
               ))}
             </tbody>
           </table>
-          <div id="asset-empty" hidden={assets.length > 0} className="px-4 py-10 text-center text-sm text-zinc-500">{t("ไม่พบทรัพย์สินตามเงื่อนไข")}</div>
+          {assets.length === 0 && <div className="px-4 py-10 text-center text-sm text-zinc-500">{t("ไม่พบทรัพย์สินตามเงื่อนไข")}</div>}
         </div>
-      </div>
+      </ListTools>
       <QuickFilter />
     </>
   );
