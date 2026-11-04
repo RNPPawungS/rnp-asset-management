@@ -10,6 +10,7 @@ import { db, all, get, run, logActivity, nextAssetCode, UPLOAD_DIR } from "@/lib
 import { currentUser, str, num, ASSET_STATUS } from "@/lib/util";
 import { devLoginEnabled } from "@/lib/auth";
 import { createSession, SESSION_COOKIE, SESSION_MAX_AGE } from "@/lib/session";
+import { saveImportResult, type ImportRow } from "@/lib/import-results";
 
 function fail(to: string, msg: string): never {
   redirect(`${to}${to.includes("?") ? "&" : "?"}err=${encodeURIComponent(msg)}`);
@@ -507,38 +508,43 @@ export async function importMembers(fd: FormData) {
     const i = hasHeader ? header.indexOf(name) : fallback;
     return i >= 0 ? (r[i] ?? "").trim() : "";
   };
-  let added = 0, updated = 0;
-  const skipped: string[] = [];
-  const seen = new Set<string>();
-  db.transaction(() => {
-    for (const r of body) {
-      let code: string, name: string, department: string, phone = "", email = "";
-      if (nrms) ({ code, name, department } = splitNrmsName(col(r, "name", 1)));
-      else {
-        code = col(r, "employee_code", 0); name = col(r, "name", 1); department = col(r, "department", 2);
-        phone = col(r, "phone", 3); email = col(r, "email", 4);
-      }
-      if (!name) continue;
-      if (code && seen.has(code)) { skipped.push(code); continue; }
-      if (code) seen.add(code);
+  const result: ImportRow[] = [];
+  const seen = new Map<string, number>();
+  const first = hasHeader ? 2 : 1;
+  body.forEach((r, i) => {
+    const line = first + i;
+    let code: string, name: string, department: string, phone = "", email = "";
+    if (nrms) ({ code, name, department } = splitNrmsName(col(r, "name", 1)));
+    else {
+      code = col(r, "employee_code", 0); name = col(r, "name", 1); department = col(r, "department", 2);
+      phone = col(r, "phone", 3); email = col(r, "email", 4);
+    }
+    const row = { line, code, name, department };
+    if (!name) return result.push({ ...row, status: "failed", reason: "ไม่มีชื่อ-นามสกุล" });
+    if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return result.push({ ...row, status: "failed", reason: `อีเมลไม่ถูกต้อง: ${email}` });
+    if (code && seen.has(code)) return result.push({ ...row, status: "skipped", reason: `รหัสซ้ำกับแถวที่ ${seen.get(code)} ในไฟล์` });
+    if (code) seen.set(code, line);
+    try {
       const ex = code ? get<{ id: number }>("SELECT id FROM members WHERE employee_code = ?", code) : undefined;
+      if (ex && !update) return result.push({ ...row, status: "skipped", reason: "รหัสพนักงานมีในระบบแล้ว" });
       if (ex) {
-        if (!update) { skipped.push(code); continue; }
         run(`UPDATE members SET name=?, department=COALESCE(NULLIF(?, ''), department),
                phone=COALESCE(NULLIF(?, ''), phone), email=COALESCE(NULLIF(?, ''), email) WHERE id=?`,
           name, department, phone, email, ex.id);
-        updated++;
-        continue;
+        return result.push({ ...row, status: "updated" });
       }
       run("INSERT INTO members (name, employee_code, department, phone, email) VALUES (?,?,?,?,?)",
         name, code || null, department || null, phone || null, email || null);
-      added++;
+      result.push({ ...row, status: "added" });
+    } catch (e) {
+      // One bad row must not stop the rest of the file.
+      result.push({ ...row, status: "failed", reason: e instanceof Error ? e.message : String(e) });
     }
-  })();
-  const parts = [`เพิ่มใหม่ ${added} คน`];
-  if (updated) parts.push(`อัปเดต ${updated} คน`);
-  if (skipped.length) parts.push(`ข้าม ${skipped.length} คนที่รหัสพนักงานซ้ำ`);
-  done("/members", `นำเข้าผู้ถือครองแล้ว: ${parts.join(" · ")}`);
+  });
+  if (result.length === 0) fail(back, "ไม่พบข้อมูลผู้ถือครองใน CSV");
+  const id = saveImportResult(f instanceof File && f.size > 0 ? f.name : "ข้อมูลที่วาง", result);
+  revalidatePath("/", "layout");
+  redirect(`/members/import/result?id=${id}`);
 }
 
 /**
