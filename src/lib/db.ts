@@ -38,6 +38,17 @@ function migrate(db: Database.Database) {
   add("assets", "rnp_code", "TEXT");
   add("assets", "holder_id", "INTEGER REFERENCES members(id) ON DELETE SET NULL");
   add("members", "employee_code", "TEXT");
+
+  // One-time data changes, tracked by PRAGMA user_version so each runs once per database.
+  const steps: ((db: Database.Database) => void)[] = [
+    // v1: every holder with the general "member" role becomes staff and joins the custodian list.
+    (d) => d.exec("UPDATE members SET role = 'staff', is_custodian = 1 WHERE role = 'member'"),
+  ];
+  db.transaction(() => {
+    const v = db.pragma("user_version", { simple: true }) as number;
+    for (let i = v; i < steps.length; i++) steps[i](db);
+    if (v < steps.length) db.pragma(`user_version = ${steps.length}`);
+  }).immediate();
 }
 
 export const db: Database.Database = globalThis.__db ?? (globalThis.__db = open());
