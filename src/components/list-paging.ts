@@ -13,8 +13,9 @@
  * tick the values to keep. Other filters ask the list to re-apply by dispatching `list:refresh`.
  */
 export const PAGE_SIZES = [10, 20, 50, 100] as const;
-export const DEFAULT_PAGE_SIZE = 20;
-const SIZE_KEY = "rnp:pageSize";
+export const DEFAULT_PAGE_SIZE = 10;
+// Key renamed when the default changed to 10, so choices saved under the old default of 20 are dropped.
+const SIZE_KEY = "rnp:pageSize:v2";
 const MAX_VALUES = 500;
 
 type Col = { label: string; btn: HTMLButtonElement; values: string[]; sorts: string[] };
