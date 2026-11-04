@@ -474,6 +474,74 @@ export async function saveMember(fd: FormData) {
 }
 
 /**
+ * Splits an NRMS "Name" cell, "EmployeeCode|Department|Full name". Some rows carry extra segments
+ * ("24009|KAMAsstMgr|SaleSupport|Wongtawat Buathong"): first is the code, last is the name, and
+ * everything between is joined as the department.
+ */
+function splitNrmsName(raw: string) {
+  const parts = raw.split("|").map((p) => p.trim());
+  if (parts.length === 1) return { code: "", name: parts[0], department: "" };
+  if (parts.length === 2) return { code: parts[0], name: parts[1], department: "" };
+  return { code: parts[0], name: parts[parts.length - 1], department: parts.slice(1, -1).filter(Boolean).join(" / ") };
+}
+
+/**
+ * Bulk import holders from CSV. Accepts the NRMS export (Id,Name,Custodies with Name as
+ * "code|department|name") or plain columns employee_code,name,department,phone,email.
+ * Rows whose employee code already exists are skipped, or updated when mode=update.
+ */
+export async function importMembers(fd: FormData) {
+  const back = "/members/import";
+  let text = str(fd, "csv");
+  const f = fd.get("file");
+  if (f instanceof File && f.size > 0) text = await f.text();
+  text = text.replace(/^﻿/, "");
+  const rows = parseCsv(text).filter((r) => r.some((c) => c.trim()));
+  if (rows.length === 0) fail(back, "ไม่พบข้อมูลใน CSV");
+  const update = str(fd, "mode") === "update";
+  const header = rows[0].map((h) => h.trim().toLowerCase());
+  const nrms = header.includes("custodies") || (header.includes("name") && !header.includes("employee_code") && rows.slice(1).some((r) => (r[header.indexOf("name")] ?? "").includes("|")));
+  const hasHeader = header.includes("name") || header.includes("employee_code");
+  const body = hasHeader ? rows.slice(1) : rows;
+  const col = (r: string[], name: string, fallback: number) => {
+    const i = hasHeader ? header.indexOf(name) : fallback;
+    return i >= 0 ? (r[i] ?? "").trim() : "";
+  };
+  let added = 0, updated = 0;
+  const skipped: string[] = [];
+  const seen = new Set<string>();
+  db.transaction(() => {
+    for (const r of body) {
+      let code: string, name: string, department: string, phone = "", email = "";
+      if (nrms) ({ code, name, department } = splitNrmsName(col(r, "name", 1)));
+      else {
+        code = col(r, "employee_code", 0); name = col(r, "name", 1); department = col(r, "department", 2);
+        phone = col(r, "phone", 3); email = col(r, "email", 4);
+      }
+      if (!name) continue;
+      if (code && seen.has(code)) { skipped.push(code); continue; }
+      if (code) seen.add(code);
+      const ex = code ? get<{ id: number }>("SELECT id FROM members WHERE employee_code = ?", code) : undefined;
+      if (ex) {
+        if (!update) { skipped.push(code); continue; }
+        run(`UPDATE members SET name=?, department=COALESCE(NULLIF(?, ''), department),
+               phone=COALESCE(NULLIF(?, ''), phone), email=COALESCE(NULLIF(?, ''), email) WHERE id=?`,
+          name, department, phone, email, ex.id);
+        updated++;
+        continue;
+      }
+      run("INSERT INTO members (name, employee_code, department, phone, email) VALUES (?,?,?,?,?)",
+        name, code || null, department || null, phone || null, email || null);
+      added++;
+    }
+  })();
+  const parts = [`เพิ่มใหม่ ${added} คน`];
+  if (updated) parts.push(`อัปเดต ${updated} คน`);
+  if (skipped.length) parts.push(`ข้าม ${skipped.length} คนที่รหัสพนักงานซ้ำ`);
+  done("/members", `นำเข้าผู้ถือครองแล้ว: ${parts.join(" · ")}`);
+}
+
+/**
  * A holder can be removed once no asset names them as its holder. Assets they merely look after
  * are released back to "available"; someone still borrowing equipment must check it in first.
  */
