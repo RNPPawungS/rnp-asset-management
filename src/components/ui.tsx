@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ASSET_STATUS, BOOKING_STATUS } from "@/lib/util";
+import { getI18n } from "@/lib/i18n/server";
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: React.ReactNode }) {
   return (
@@ -13,22 +14,26 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
   );
 }
 
-export function Flash({ sp }: { sp: { err?: string; ok?: string } }) {
+// Messages arrive in Thai through ?err= / ?ok= and are translated here, so they follow the chosen language.
+export async function Flash({ sp }: { sp: { err?: string; ok?: string } }) {
+  const { t } = await getI18n();
   if (sp.err)
-    return <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">⚠️ {sp.err}</div>;
+    return <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">⚠️ {t(sp.err)}</div>;
   if (sp.ok)
-    return <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">✓ {sp.ok}</div>;
+    return <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">✓ {t(sp.ok)}</div>;
   return null;
 }
 
-export function AssetStatus({ status }: { status: string }) {
+export async function AssetStatus({ status }: { status: string }) {
+  const { t } = await getI18n();
   const s = ASSET_STATUS[status] ?? { label: status, cls: "bg-zinc-100" };
-  return <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${s.cls}`}>{s.label}</span>;
+  return <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${s.cls}`}>{t(s.label)}</span>;
 }
 
-export function BookingStatus({ status }: { status: string }) {
+export async function BookingStatus({ status }: { status: string }) {
+  const { t } = await getI18n();
   const s = BOOKING_STATUS[status] ?? { label: status, cls: "bg-zinc-100" };
-  return <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${s.cls}`}>{s.label}</span>;
+  return <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${s.cls}`}>{t(s.label)}</span>;
 }
 
 export function CategoryBadge({ name, color }: { name?: string | null; color?: string | null }) {

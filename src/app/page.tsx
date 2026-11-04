@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { all, get } from "@/lib/db";
-import { ASSET_STATUS, bookingDisplayStatus, fmtDateTime, fmtMoney, nowLocal } from "@/lib/util";
+import { ASSET_STATUS, bookingDisplayStatus, nowLocal } from "@/lib/util";
+import { getI18n } from "@/lib/i18n/server";
 import { PageHeader, Stat, BookingStatus, Empty } from "@/components/ui";
 
-export default function Dashboard() {
+export default async function Dashboard() {
+  const { t, fmtDateTime, fmtMoney } = await getI18n();
   const total = get<{ n: number; v: number }>("SELECT COUNT(*) n, COALESCE(SUM(value),0) v FROM assets WHERE status != 'retired'")!;
   const byStatus = Object.fromEntries(all<{ status: string; n: number }>("SELECT status, COUNT(*) n FROM assets GROUP BY status").map((r) => [r.status, r.n]));
-  const byCategory = all<{ name: string; color: string; n: number }>(
-    "SELECT COALESCE(c.name,'ไม่มีหมวดหมู่') name, COALESCE(c.color,'#a1a1aa') color, COUNT(*) n FROM assets a LEFT JOIN categories c ON c.id=a.category_id GROUP BY c.id ORDER BY n DESC",
+  const byCategory = all<{ name: string; color: string; n: number; uncategorised: number }>(
+    "SELECT COALESCE(c.name,'-') name, c.id IS NULL uncategorised, COALESCE(c.color,'#a1a1aa') color, COUNT(*) n FROM assets a LEFT JOIN categories c ON c.id=a.category_id GROUP BY c.id ORDER BY n DESC",
   );
   const byLocation = all<{ id: number; name: string; n: number }>(
     "SELECT l.id, l.name, COUNT(a.id) n FROM locations l LEFT JOIN assets a ON a.location_id=l.id GROUP BY l.id ORDER BY n DESC LIMIT 6",
@@ -29,35 +31,35 @@ export default function Dashboard() {
   return (
     <>
       <PageHeader
-        title="แดชบอร์ด"
-        subtitle="ภาพรวมทรัพย์สินขององค์กร"
+        title={t("แดชบอร์ด")}
+        subtitle={t("ภาพรวมทรัพย์สินขององค์กร")}
         actions={<>
-          <Link href="/bookings/new" className="btn-secondary">+ สร้างการจอง</Link>
-          <Link href="/assets/new" className="btn-primary">+ เพิ่มทรัพย์สิน</Link>
+          <Link href="/bookings/new" className="btn-secondary">+ {t("สร้างการจอง")}</Link>
+          <Link href="/assets/new" className="btn-primary">+ {t("เพิ่มทรัพย์สิน")}</Link>
         </>}
       />
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Stat label="ทรัพย์สินทั้งหมด" value={total.n} href="/assets" />
-        <Stat label="มูลค่ารวม" value={<span className="text-2xl">{fmtMoney(total.v)}</span>} />
-        <Stat label={ASSET_STATUS.available.label} value={byStatus.available ?? 0} tone="emerald" href="/assets?status=available" />
-        <Stat label="ถูกยืม / มีผู้ดูแล" value={(byStatus.checked_out ?? 0) + (byStatus.in_custody ?? 0)} tone="sky" href="/assets?status=checked_out" />
+        <Stat label={t("ทรัพย์สินทั้งหมด")} value={total.n} href="/assets" />
+        <Stat label={t("มูลค่ารวม")} value={<span className="text-2xl">{fmtMoney(total.v)}</span>} />
+        <Stat label={t(ASSET_STATUS.available.label)} value={byStatus.available ?? 0} tone="emerald" href="/assets?status=available" />
+        <Stat label={t("ถูกยืม / มีผู้ดูแล")} value={(byStatus.checked_out ?? 0) + (byStatus.in_custody ?? 0)} tone="sky" href="/assets?status=checked_out" />
       </div>
       {overdue > 0 && (
         <Link href="/bookings?status=ongoing" className="mt-4 block rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-          ⏰ มีการยืม {overdue} รายการที่เกินกำหนดคืนแล้ว
+          ⏰ {t("มีการยืม {n} รายการที่เกินกำหนดคืนแล้ว", { n: overdue })}
         </Link>
       )}
 
       <div className="card mt-6 overflow-hidden">
         <div className="flex items-center justify-between border-b border-zinc-100 px-5 py-3">
-          <h2 className="font-semibold">ความเคลื่อนไหวล่าสุด</h2>
-          <span className="text-xs text-zinc-500">{activity.length} รายการล่าสุด</span>
+          <h2 className="font-semibold">{t("ความเคลื่อนไหวล่าสุด")}</h2>
+          <span className="text-xs text-zinc-500">{t("{n} รายการล่าสุด", { n: activity.length })}</span>
         </div>
-        {activity.length === 0 ? <Empty>ยังไม่มีความเคลื่อนไหว</Empty> : (
+        {activity.length === 0 ? <Empty>{t("ยังไม่มีความเคลื่อนไหว")}</Empty> : (
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-zinc-100">
               <thead className="bg-zinc-50">
-                <tr><th className="th whitespace-nowrap">เวลา</th><th className="th">ทรัพย์สิน</th><th className="th">รายละเอียด</th><th className="th whitespace-nowrap">ทำรายการโดย</th></tr>
+                <tr><th className="th whitespace-nowrap">{t("เวลา")}</th><th className="th">{t("ทรัพย์สิน")}</th><th className="th">{t("รายละเอียด")}</th><th className="th whitespace-nowrap">{t("ทำรายการโดย")}</th></tr>
               </thead>
               <tbody className="divide-y divide-zinc-100 text-sm">
                 {activity.map((a) => (
@@ -67,8 +69,8 @@ export default function Dashboard() {
                       <Link href={`/assets/${a.aid}`} className="font-medium hover:underline">{a.title}</Link>
                       <div className="font-mono text-xs text-zinc-400">{a.rnp_code ?? a.code}</div>
                     </td>
-                    <td className="td text-zinc-700">{a.message}</td>
-                    <td className="td whitespace-nowrap text-zinc-600">{a.actor ?? "ระบบ"}</td>
+                    <td className="td text-zinc-700">{a.type === "note" ? a.message : t(a.message)}</td>
+                    <td className="td whitespace-nowrap text-zinc-600">{a.actor ?? t("ระบบ")}</td>
                   </tr>
                 ))}
               </tbody>
@@ -80,17 +82,17 @@ export default function Dashboard() {
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
         <div className="card p-5 lg:col-span-2">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-semibold">การจองที่กำลังดำเนินการ</h2>
-            <Link href="/bookings" className="text-sm text-orange-700 hover:underline">ดูทั้งหมด</Link>
+            <h2 className="font-semibold">{t("การจองที่กำลังดำเนินการ")}</h2>
+            <Link href="/bookings" className="text-sm text-orange-700 hover:underline">{t("ดูทั้งหมด")}</Link>
           </div>
-          {bookings.length === 0 ? <Empty>ยังไม่มีการจอง</Empty> : (
+          {bookings.length === 0 ? <Empty>{t("ยังไม่มีการจอง")}</Empty> : (
             <ul className="divide-y divide-zinc-100">
               {bookings.map((b) => (
                 <li key={b.id}>
                   <Link href={`/bookings/${b.id}`} className="flex items-center justify-between gap-3 py-2.5 hover:bg-zinc-50">
                     <div>
                       <div className="font-medium">{b.name}</div>
-                      <div className="text-xs text-zinc-500">{b.custodian ?? "-"} · {b.n} รายการ · {fmtDateTime(b.start_at)} → {fmtDateTime(b.end_at)}</div>
+                      <div className="text-xs text-zinc-500">{b.custodian ?? "-"} · {t("{n} รายการ", { n: b.n })} · {fmtDateTime(b.start_at)} → {fmtDateTime(b.end_at)}</div>
                     </div>
                     <BookingStatus status={bookingDisplayStatus(b)} />
                   </Link>
@@ -100,12 +102,12 @@ export default function Dashboard() {
           )}
         </div>
         <div className="card p-5">
-          <h2 className="mb-3 font-semibold">ตามสถานะ</h2>
+          <h2 className="mb-3 font-semibold">{t("ตามสถานะ")}</h2>
           <ul className="space-y-2 text-sm">
             {Object.entries(ASSET_STATUS).map(([k, s]) => (
               <li key={k}>
                 <Link href={`/assets?status=${k}`} className="flex items-center justify-between hover:underline">
-                  <span className={`rounded-full px-2 py-0.5 text-xs ${s.cls}`}>{s.label}</span>
+                  <span className={`rounded-full px-2 py-0.5 text-xs ${s.cls}`}>{t(s.label)}</span>
                   <span className="font-medium">{byStatus[k] ?? 0}</span>
                 </Link>
               </li>
@@ -113,18 +115,18 @@ export default function Dashboard() {
           </ul>
         </div>
         <div className="card p-5">
-          <h2 className="mb-3 font-semibold">ตามหมวดหมู่</h2>
+          <h2 className="mb-3 font-semibold">{t("ตามหมวดหมู่")}</h2>
           <ul className="space-y-2.5">
             {byCategory.map((c) => (
               <li key={c.name} className="text-sm">
-                <div className="mb-1 flex justify-between"><span>{c.name}</span><span className="text-zinc-500">{c.n}</span></div>
+                <div className="mb-1 flex justify-between"><span>{c.uncategorised ? t("ไม่มีหมวดหมู่") : c.name}</span><span className="text-zinc-500">{c.n}</span></div>
                 <div className="h-2 rounded-full bg-zinc-100"><div className="h-2 rounded-full" style={{ width: `${(c.n / max) * 100}%`, background: c.color }} /></div>
               </li>
             ))}
           </ul>
         </div>
         <div className="card p-5">
-          <h2 className="mb-3 font-semibold">ตามสถานที่</h2>
+          <h2 className="mb-3 font-semibold">{t("ตามสถานที่")}</h2>
           <ul className="divide-y divide-zinc-100 text-sm">
             {byLocation.map((l) => (
               <li key={l.id}><Link href={`/locations/${l.id}`} className="flex justify-between py-2 hover:underline"><span>📍 {l.name}</span><span className="text-zinc-500">{l.n}</span></Link></li>

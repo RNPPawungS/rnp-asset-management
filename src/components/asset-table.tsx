@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { AssetStatus, Empty, Thumb } from "./ui";
+import { getI18n } from "@/lib/i18n/server";
 
 /** Compact asset list used on location, member and custodian pages. */
-export function AssetList({ assets, extra }: { assets: any[]; extra?: (a: any) => React.ReactNode }) {
-  if (assets.length === 0) return <Empty>ยังไม่มีทรัพย์สิน</Empty>;
+export async function AssetList({ assets, extra }: { assets: any[]; extra?: (a: any) => React.ReactNode }) {
+  const { t } = await getI18n();
+  if (assets.length === 0) return <Empty>{t("ยังไม่มีทรัพย์สิน")}</Empty>;
   return (
     <ul className="divide-y divide-zinc-100">
       {assets.map((a) => (
