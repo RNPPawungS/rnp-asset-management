@@ -20,7 +20,10 @@ export default async function Holders({ searchParams }: { searchParams: Promise<
       <PageHeader
         title="ผู้ถือครอง"
         subtitle="ข้อมูลหลัก · บุคคลที่ถือครอง ดูแล หรือยืมทรัพย์สินได้ ผู้ดูแลทุกคนเป็นส่วนหนึ่งของรายชื่อนี้"
-        actions={<Link href="/custodians" className="btn-secondary">🛡️ รายชื่อผู้ดูแล</Link>}
+        actions={<>
+          <Link href="/members/import" className="btn-secondary">📥 นำเข้า CSV</Link>
+          <Link href="/custodians" className="btn-secondary">🛡️ รายชื่อผู้ดูแล</Link>
+        </>}
       />
       <Flash sp={sp} />
       <MasterNote />

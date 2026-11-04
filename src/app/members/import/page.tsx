@@ -1,0 +1,44 @@
+import { Flash, PageHeader } from "@/components/ui";
+import { importMembers } from "../../actions";
+
+export default async function ImportMembers({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
+  const sp = await searchParams;
+  return (
+    <>
+      <PageHeader title="นำเข้าผู้ถือครองจาก CSV" subtitle="เพิ่มรายชื่อพนักงานหลายคนพร้อมกัน ตรวจรหัสพนักงานซ้ำให้อัตโนมัติ" />
+      <Flash sp={sp} />
+      <form action={importMembers} className="card space-y-4 p-6">
+        <div className="space-y-3 rounded-lg bg-zinc-50 p-4 text-sm text-zinc-600">
+          <div>
+            <div className="font-medium text-zinc-800">แบบที่ 1: ไฟล์ส่งออกจาก NRMS</div>
+            <code className="mt-1 block rounded bg-white p-2 text-xs">Id,Name,Custodies<br />"cmsh…","24030|BusinessDevelopmentMgr|Thatsanee Sangsud","0"</code>
+            <span className="mt-1 block text-xs">
+              คอลัมน์ Name แยกด้วย | เป็น รหัสพนักงาน | แผนก | ชื่อ-นามสกุล (ถ้ามีมากกว่า 3 ส่วน ส่วนกลางทั้งหมดจะรวมเป็นแผนก) ส่วนคอลัมน์ Id และ Custodies ไม่ถูกนำเข้า
+            </span>
+          </div>
+          <div>
+            <div className="font-medium text-zinc-800">แบบที่ 2: คอลัมน์ทั่วไป</div>
+            <code className="mt-1 block rounded bg-white p-2 text-xs">employee_code,name,department,phone,email</code>
+          </div>
+        </div>
+        <label className="block">
+          <span className="label">เลือกไฟล์ .csv</span>
+          <input type="file" name="file" accept=".csv,text/csv" className="input" />
+        </label>
+        <label className="block">
+          <span className="label">หรือวางข้อมูล CSV</span>
+          <textarea name="csv" rows={8} className="input font-mono text-xs" placeholder={"employee_code,name,department,phone,email\n24030,Thatsanee Sangsud,BusinessDevelopmentMgr,,"} />
+        </label>
+        <fieldset className="space-y-2 text-sm">
+          <legend className="label">ถ้ารหัสพนักงานมีอยู่ในระบบแล้ว</legend>
+          <label className="flex items-center gap-2"><input type="radio" name="mode" value="skip" defaultChecked className="accent-orange-600" /> ข้าม ไม่แก้ข้อมูลเดิม</label>
+          <label className="flex items-center gap-2"><input type="radio" name="mode" value="update" className="accent-orange-600" /> อัปเดตชื่อและแผนกตามไฟล์</label>
+        </fieldset>
+        <div className="flex justify-end gap-2">
+          <a href="/members" className="btn-secondary">ยกเลิก</a>
+          <button className="btn-primary">นำเข้า</button>
+        </div>
+      </form>
+    </>
+  );
+}

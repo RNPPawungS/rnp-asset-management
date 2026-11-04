@@ -10,6 +10,7 @@ import { db, all, get, run, logActivity, nextAssetCode, UPLOAD_DIR } from "@/lib
 import { currentUser, str, num, ASSET_STATUS } from "@/lib/util";
 import { devLoginEnabled } from "@/lib/auth";
 import { createSession, SESSION_COOKIE, SESSION_MAX_AGE } from "@/lib/session";
+import { saveImportResult, type ImportRow } from "@/lib/import-results";
 
 function fail(to: string, msg: string): never {
   redirect(`${to}${to.includes("?") ? "&" : "?"}err=${encodeURIComponent(msg)}`);
@@ -471,6 +472,79 @@ export async function saveMember(fd: FormData) {
   run("INSERT INTO members (name, employee_code, email, department, role, phone, is_custodian) VALUES (?,?,?,?,?,?,?)",
     name, code || null, str(fd, "email"), str(fd, "department"), role, str(fd, "phone"), custodian);
   done("/members", "เพิ่มผู้ถือครองแล้ว");
+}
+
+/**
+ * Splits an NRMS "Name" cell, "EmployeeCode|Department|Full name". Some rows carry extra segments
+ * ("24009|KAMAsstMgr|SaleSupport|Wongtawat Buathong"): first is the code, last is the name, and
+ * everything between is joined as the department.
+ */
+function splitNrmsName(raw: string) {
+  const parts = raw.split("|").map((p) => p.trim());
+  if (parts.length === 1) return { code: "", name: parts[0], department: "" };
+  if (parts.length === 2) return { code: parts[0], name: parts[1], department: "" };
+  return { code: parts[0], name: parts[parts.length - 1], department: parts.slice(1, -1).filter(Boolean).join(" / ") };
+}
+
+/**
+ * Bulk import holders from CSV. Accepts the NRMS export (Id,Name,Custodies with Name as
+ * "code|department|name") or plain columns employee_code,name,department,phone,email.
+ * Rows whose employee code already exists are skipped, or updated when mode=update.
+ */
+export async function importMembers(fd: FormData) {
+  const back = "/members/import";
+  let text = str(fd, "csv");
+  const f = fd.get("file");
+  if (f instanceof File && f.size > 0) text = await f.text();
+  text = text.replace(/^﻿/, "");
+  const rows = parseCsv(text).filter((r) => r.some((c) => c.trim()));
+  if (rows.length === 0) fail(back, "ไม่พบข้อมูลใน CSV");
+  const update = str(fd, "mode") === "update";
+  const header = rows[0].map((h) => h.trim().toLowerCase());
+  const nrms = header.includes("custodies") || (header.includes("name") && !header.includes("employee_code") && rows.slice(1).some((r) => (r[header.indexOf("name")] ?? "").includes("|")));
+  const hasHeader = header.includes("name") || header.includes("employee_code");
+  const body = hasHeader ? rows.slice(1) : rows;
+  const col = (r: string[], name: string, fallback: number) => {
+    const i = hasHeader ? header.indexOf(name) : fallback;
+    return i >= 0 ? (r[i] ?? "").trim() : "";
+  };
+  const result: ImportRow[] = [];
+  const seen = new Map<string, number>();
+  const first = hasHeader ? 2 : 1;
+  body.forEach((r, i) => {
+    const line = first + i;
+    let code: string, name: string, department: string, phone = "", email = "";
+    if (nrms) ({ code, name, department } = splitNrmsName(col(r, "name", 1)));
+    else {
+      code = col(r, "employee_code", 0); name = col(r, "name", 1); department = col(r, "department", 2);
+      phone = col(r, "phone", 3); email = col(r, "email", 4);
+    }
+    const row = { line, code, name, department };
+    if (!name) return result.push({ ...row, status: "failed", reason: "ไม่มีชื่อ-นามสกุล" });
+    if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return result.push({ ...row, status: "failed", reason: `อีเมลไม่ถูกต้อง: ${email}` });
+    if (code && seen.has(code)) return result.push({ ...row, status: "skipped", reason: `รหัสซ้ำกับแถวที่ ${seen.get(code)} ในไฟล์` });
+    if (code) seen.set(code, line);
+    try {
+      const ex = code ? get<{ id: number }>("SELECT id FROM members WHERE employee_code = ?", code) : undefined;
+      if (ex && !update) return result.push({ ...row, status: "skipped", reason: "รหัสพนักงานมีในระบบแล้ว" });
+      if (ex) {
+        run(`UPDATE members SET name=?, department=COALESCE(NULLIF(?, ''), department),
+               phone=COALESCE(NULLIF(?, ''), phone), email=COALESCE(NULLIF(?, ''), email) WHERE id=?`,
+          name, department, phone, email, ex.id);
+        return result.push({ ...row, status: "updated" });
+      }
+      run("INSERT INTO members (name, employee_code, department, phone, email) VALUES (?,?,?,?,?)",
+        name, code || null, department || null, phone || null, email || null);
+      result.push({ ...row, status: "added" });
+    } catch (e) {
+      // One bad row must not stop the rest of the file.
+      result.push({ ...row, status: "failed", reason: e instanceof Error ? e.message : String(e) });
+    }
+  });
+  if (result.length === 0) fail(back, "ไม่พบข้อมูลผู้ถือครองใน CSV");
+  const id = saveImportResult(f instanceof File && f.size > 0 ? f.name : "ข้อมูลที่วาง", result);
+  revalidatePath("/", "layout");
+  redirect(`/members/import/result?id=${id}`);
 }
 
 /**
