@@ -381,6 +381,7 @@ export const EN: Record<string, string> = {
   "หน้าก่อนหน้า": "Previous page",
   "หน้าถัดไป": "Next page",
   "ล้างตัวกรอง": "Reset filter",
+  "กรองจากลิงก์:": "Filtered from link:",
   "กรองคอลัมน์ {label}": "Filter column {label}",
   "เรียง ก→ฮ / A→Z": "Sort A→Z",
   "เรียง ฮ→ก / Z→A": "Sort Z→A",
