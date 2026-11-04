@@ -457,7 +457,7 @@ export async function saveMember(fd: FormData) {
   if (!name) fail(back, "กรุณาระบุชื่อผู้ถือครอง");
   const code = str(fd, "employee_code");
   checkEmployeeCode(code, back, id ?? 0);
-  const role = ["admin", "staff", "member"].includes(str(fd, "role")) ? str(fd, "role") : "member";
+  const role = ["admin", "staff", "member"].includes(str(fd, "role")) ? str(fd, "role") : "staff";
   const custodian = fd.get("is_custodian") ? 1 : 0;
   if (id) {
     const before = get<any>("SELECT * FROM members WHERE id=?", id);
@@ -533,7 +533,7 @@ export async function importMembers(fd: FormData) {
           name, department, phone, email, ex.id);
         return result.push({ ...row, status: "updated" });
       }
-      run("INSERT INTO members (name, employee_code, department, phone, email) VALUES (?,?,?,?,?)",
+      run("INSERT INTO members (name, employee_code, department, phone, email, role, is_custodian) VALUES (?,?,?,?,?, 'staff', 1)",
         name, code || null, department || null, phone || null, email || null);
       result.push({ ...row, status: "added" });
     } catch (e) {
@@ -584,7 +584,7 @@ export async function addCustodian(fd: FormData) {
   if (!name) fail("/custodians", "กรุณาเลือกผู้ถือครอง หรือกรอกชื่อผู้ดูแลใหม่");
   const code = str(fd, "employee_code");
   checkEmployeeCode(code, "/custodians");
-  run("INSERT INTO members (name, employee_code, email, department, phone, role, is_custodian) VALUES (?,?,?,?,?, 'member', 1)",
+  run("INSERT INTO members (name, employee_code, email, department, phone, role, is_custodian) VALUES (?,?,?,?,?, 'staff', 1)",
     name, code || null, str(fd, "email"), str(fd, "department"), str(fd, "phone"));
   done("/custodians", `เพิ่ม ${name} ในรายชื่อผู้ดูแลแล้ว`);
 }

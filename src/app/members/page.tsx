@@ -68,9 +68,9 @@ export default async function Holders({ searchParams }: { searchParams: Promise<
           <Field label={t("เบอร์โทร")}><input name="phone" className="input" /></Field>
           <Field label={t("อีเมล")} hint={t("อีเมล Google ขององค์กร ใช้สำหรับเข้าสู่ระบบ")}><input name="email" type="email" className="input" /></Field>
           <Field label={t("บทบาทในระบบ")}>
-            <select name="role" className="input" defaultValue="member">{Object.entries(ROLES).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}</select>
+            <select name="role" className="input" defaultValue="staff">{Object.entries(ROLES).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}</select>
           </Field>
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="is_custodian" className="accent-orange-600" /> {t("อยู่ในรายชื่อผู้ดูแลด้วย")}</label>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="is_custodian" defaultChecked className="accent-orange-600" /> {t("อยู่ในรายชื่อผู้ดูแลด้วย")}</label>
           <button className="btn-primary w-full">{t("เพิ่ม")}</button>
         </form>
       </div>
