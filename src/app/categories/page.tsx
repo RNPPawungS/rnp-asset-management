@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ColumnFilter, ListTools } from "@/components/list-tools";
+import { ListTools } from "@/components/list-tools";
 import { all } from "@/lib/db";
 import { Empty, Flash, PageHeader } from "@/components/ui";
 import { MasterNote } from "@/components/master-note";
@@ -19,12 +19,12 @@ export default async function Categories({ searchParams }: { searchParams: Promi
       <ListTools id="category-list" className="card overflow-hidden">
         <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-zinc-100">
-          <thead className="bg-zinc-50"><tr><th className="th w-16">{t("สี")}</th><th className="th"><ColumnFilter label={t("ชื่อหมวดหมู่")} /></th><th className="th text-right">{t("ทรัพย์สิน")}</th><th className="th w-48"></th></tr></thead>
+          <thead className="bg-zinc-50"><tr><th className="th w-16">{t("สี")}</th><th className="th">{t("ชื่อหมวดหมู่")}</th><th className="th text-right">{t("ทรัพย์สิน")}</th><th className="th w-48"></th></tr></thead>
           <tbody className="divide-y divide-zinc-100">
             {cats.map((c) => (
-              <tr key={c.id} data-item="" data-key={c.name}>
-                <td className="td"><input form={`cat-${c.id}`} type="color" name="color" defaultValue={c.color} className="h-9 w-12 rounded border border-zinc-300" aria-label={t("สี")} /></td>
-                <td className="td"><input form={`cat-${c.id}`} name="name" defaultValue={c.name} required className="input" aria-label={t("ชื่อหมวดหมู่")} /></td>
+              <tr key={c.id} data-item="">
+                <td className="td" data-v={c.color}><input form={`cat-${c.id}`} type="color" name="color" defaultValue={c.color} className="h-9 w-12 rounded border border-zinc-300" aria-label={t("สี")} /></td>
+                <td className="td" data-v={c.name}><input form={`cat-${c.id}`} name="name" defaultValue={c.name} required className="input" aria-label={t("ชื่อหมวดหมู่")} /></td>
                 <td className="td text-right"><Link href={`/assets?category=${c.id}`} className="hover:underline">{c.n}</Link></td>
                 <td className="td">
                   <div className="flex justify-end gap-2">

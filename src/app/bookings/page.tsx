@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ColumnFilter, ListTools } from "@/components/list-tools";
+import { ListTools } from "@/components/list-tools";
 import { all } from "@/lib/db";
 import { BOOKING_STATUS, bookingDisplayStatus } from "@/lib/util";
 import { getI18n } from "@/lib/i18n/server";
@@ -29,15 +29,15 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
       <ListTools id="booking-list" className="card overflow-hidden">
         <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-zinc-100">
-          <thead className="bg-zinc-50"><tr><th className="th"><ColumnFilter label={t("การจอง")} /></th><th className="th">{t("สถานะ")}</th><th className="th">{t("ผู้ยืม")}</th><th className="th">{t("เริ่ม")}</th><th className="th">{t("สิ้นสุด")}</th><th className="th text-right">{t("จำนวน")}</th></tr></thead>
+          <thead className="bg-zinc-50"><tr><th className="th">{t("การจอง")}</th><th className="th">{t("สถานะ")}</th><th className="th">{t("ผู้ยืม")}</th><th className="th">{t("เริ่ม")}</th><th className="th">{t("สิ้นสุด")}</th><th className="th text-right">{t("จำนวน")}</th></tr></thead>
           <tbody className="divide-y divide-zinc-100">
             {bookings.map((b) => (
               <tr key={b.id} className="hover:bg-zinc-50" data-item="">
                 <td className="td"><Link href={`/bookings/${b.id}`} className="font-medium hover:underline">{b.name}</Link></td>
                 <td className="td"><BookingStatus status={bookingDisplayStatus(b)} /></td>
                 <td className="td">{b.custodian ?? "-"}</td>
-                <td className="td">{fmtDateTime(b.start_at)}</td>
-                <td className="td">{fmtDateTime(b.end_at)}</td>
+                <td className="td" data-s={b.start_at}>{fmtDateTime(b.start_at)}</td>
+                <td className="td" data-s={b.end_at}>{fmtDateTime(b.end_at)}</td>
                 <td className="td text-right">{b.n}</td>
               </tr>
             ))}

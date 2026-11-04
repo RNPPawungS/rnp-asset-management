@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ColumnFilter, ListTools } from "@/components/list-tools";
+import { ListTools } from "@/components/list-tools";
 import { all } from "@/lib/db";
 import { Empty, Field, Flash, PageHeader } from "@/components/ui";
 import { addCustodian, removeCustodian } from "../actions";
@@ -25,16 +25,16 @@ export default async function Custodians({ searchParams }: { searchParams: Promi
           <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-zinc-100">
             <thead className="bg-zinc-50">
-              <tr><th className="th"><ColumnFilter label={t("รหัสพนักงาน")} /></th><th className="th">{t("ผู้ดูแล")}</th><th className="th">{t("แผนก")}</th><th className="th">{t("เบอร์โทร")}</th><th className="th text-right">{t("ดูแลอยู่")}</th><th className="th"></th></tr>
+              <tr><th className="th">{t("รหัสพนักงาน")}</th><th className="th">{t("ผู้ดูแล")}</th><th className="th">{t("แผนก")}</th><th className="th">{t("เบอร์โทร")}</th><th className="th text-right">{t("ดูแลอยู่")}</th><th className="th"></th></tr>
             </thead>
             <tbody className="divide-y divide-zinc-100">
               {custodians.map((m) => (
-                <tr key={m.id} className="hover:bg-zinc-50" data-item="" data-key={m.employee_code ?? ""}>
+                <tr key={m.id} className="hover:bg-zinc-50" data-item="">
                   <td className="td whitespace-nowrap font-mono text-xs">{m.employee_code || "-"}</td>
-                  <td className="td"><Link href={`/members/${m.id}`} className="font-medium hover:underline">{m.name}</Link><div className="text-xs text-zinc-500">{m.email || "-"}</div></td>
+                  <td className="td" data-v={m.name}><Link href={`/members/${m.id}`} className="font-medium hover:underline">{m.name}</Link><div className="text-xs text-zinc-500">{m.email || "-"}</div></td>
                   <td className="td">{m.department || "-"}</td>
                   <td className="td whitespace-nowrap">{m.phone || "-"}</td>
-                  <td className="td text-right">
+                  <td className="td text-right" data-v={m.n}>
                     <Link href={`/assets?custodian=${m.id}`} className="hover:underline">{t("{n} รายการ", { n: m.n })}</Link>
                     {m.n > 0 && <div className="text-xs text-zinc-500">{fmtMoney(m.v)}</div>}
                   </td>

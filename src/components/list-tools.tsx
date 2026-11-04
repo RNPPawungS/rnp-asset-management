@@ -2,19 +2,21 @@ import { getI18n } from "@/lib/i18n/server";
 import { ListInit } from "./list-init";
 import { DEFAULT_PAGE_SIZE, PAGE_SIZES } from "./list-paging";
 
+type V = string | number | null | undefined;
+
 /**
  * Wraps a list (table rows, cards or list items marked `data-item`) with a toolbar holding the
  * row count, a reset-filter button and the rows-per-page selector, plus a pager underneath.
- * Tables put <ColumnFilter> in their first column header; other lists pass `filterLabel` to get
- * the filter box in the toolbar instead.
+ * Every table column header gets a spreadsheet-style filter menu (sort, search, tick values).
+ * Lists without a table name their `fields`; each item then carries its values via fieldData().
  */
 export async function ListTools({
-  id, children, filterLabel, extra, emptyText, standalone, resetForm, className = "",
+  id, children, fields, extra, emptyText, standalone, resetForm, className = "",
 }: {
   id: string;
   children: React.ReactNode;
-  /** Show the filter box in the toolbar (for lists without a table header). */
-  filterLabel?: string;
+  /** Field names for lists without a table header; one filter menu each in the toolbar. */
+  fields?: string[];
   /** Extra controls on the right of the toolbar. */
   extra?: React.ReactNode;
   emptyText?: string;
@@ -35,13 +37,29 @@ export async function ListTools({
       data-t-none={t("ไม่มีรายการ")}
       data-t-prev={t("หน้าก่อนหน้า")}
       data-t-next={t("หน้าถัดไป")}
+      data-t-filter-col={t("กรองคอลัมน์ {label}")}
+      data-t-sort-asc={t("เรียง ก→ฮ / A→Z")}
+      data-t-sort-desc={t("เรียง ฮ→ก / Z→A")}
+      data-t-search-values={t("ค้นหาค่า...")}
+      data-t-select-all={t("เลือกทั้งหมด")}
+      data-t-clear-all={t("ไม่เลือกเลย")}
+      data-t-blank={t("(ว่าง)")}
+      data-t-more={t("และอีก {n} ค่า (พิมพ์ค้นหาเพื่อดู)")}
+      data-t-clear-col={t("ล้างคอลัมน์นี้")}
+      data-t-cancel={t("ยกเลิก")}
+      data-t-ok={t("ตกลง")}
     >
       <div className={`flex flex-wrap items-center gap-2 text-sm text-zinc-500 ${bar}`}>
-        {filterLabel && (
-          <input
-            data-list-filter="" type="search" autoComplete="off" aria-label={t("กรอง{label}", { label: filterLabel })}
-            placeholder={`🔍 ${t("กรอง{label}", { label: filterLabel })}`} className="input py-1.5 sm:w-56"
-          />
+        {fields && fields.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-xs">{t("กรอง:")}</span>
+            {fields.map((f, i) => (
+              <button
+                key={f} type="button" data-field={i}
+                className="inline-flex items-center gap-1 rounded-md border border-zinc-300 bg-white px-2 py-1 text-xs text-zinc-600 hover:bg-zinc-50 data-[active=1]:border-orange-500 data-[active=1]:bg-orange-50"
+              >{f}</button>
+            ))}
+          </div>
         )}
         <span data-list-count="" className="mr-auto" aria-live="polite" />
         {extra}
@@ -62,17 +80,16 @@ export async function ListTools({
   );
 }
 
-/** Column title plus a filter box, for the first column header of a table inside <ListTools>. */
-export async function ColumnFilter({ label }: { label: string }) {
-  const { t } = await getI18n();
-  return (
-    <div className="flex flex-col gap-1.5">
-      <span>{label}</span>
-      <input
-        data-list-filter="" type="search" autoComplete="off" aria-label={t("กรอง{label}", { label })}
-        placeholder={`🔍 ${t("กรอง...")}`}
-        className="w-full min-w-28 rounded-md border border-zinc-300 bg-white px-2 py-1 text-xs font-normal normal-case tracking-normal text-zinc-800 outline-none focus:border-orange-500"
-      />
-    </div>
-  );
+/**
+ * data-* attributes carrying an item's field values (in the order of ListTools `fields`) for
+ * lists without a table. `sorts` optionally gives a sort key per field, e.g. an ISO date.
+ */
+export function fieldData(values: V[], sorts: V[] = []): Record<string, string> {
+  const out: Record<string, string> = { "data-item": "" };
+  values.forEach((v, i) => {
+    out[`data-f${i}`] = v == null ? "" : String(v);
+    if (sorts[i] != null) out[`data-s${i}`] = String(sorts[i]);
+  });
+  return out;
 }
+

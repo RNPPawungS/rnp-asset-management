@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ListTools } from "@/components/list-tools";
+import { fieldData, ListTools } from "@/components/list-tools";
 import { all } from "@/lib/db";
 import { Empty, Field, Flash, PageHeader } from "@/components/ui";
 import { MasterNote } from "@/components/master-note";
@@ -17,10 +17,10 @@ export default async function Locations({ searchParams }: { searchParams: Promis
       <Flash sp={sp} />
       <MasterNote />
       <div className="grid gap-6 lg:grid-cols-3">
-        <ListTools id="location-list" standalone filterLabel={t("ชื่อสถานที่")} className="lg:col-span-2">
+        <ListTools id="location-list" standalone fields={[t("ชื่อสถานที่"), t("รายละเอียด"), t("ที่อยู่"), t("ทรัพย์สิน")]} className="lg:col-span-2">
         <div className="grid gap-4 sm:grid-cols-2">
           {locs.map((l) => (
-            <Link key={l.id} href={`/locations/${l.id}`} className="card p-5 transition hover:shadow-md" data-item="" data-key={l.name}>
+            <Link key={l.id} href={`/locations/${l.id}`} className="card p-5 transition hover:shadow-md" {...fieldData([l.name, l.description, l.address, l.n])}>
               <div className="font-semibold">📍 {l.name}</div>
               <div className="text-sm text-zinc-500">{l.description}</div>
               {l.address && <div className="mt-1 text-xs text-zinc-400">{l.address}</div>}
