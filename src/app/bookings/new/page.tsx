@@ -2,6 +2,7 @@ import { all } from "@/lib/db";
 import { currentUser, nowLocal } from "@/lib/util";
 import { Field, Flash, PageHeader } from "@/components/ui";
 import { createBooking } from "../../actions";
+import { getI18n } from "@/lib/i18n/server";
 
 function plusDays(local: string, d: number) {
   const t = new Date(local + ":00Z");
@@ -11,26 +12,27 @@ function plusDays(local: string, d: number) {
 
 export default async function NewBooking({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const sp = await searchParams;
+  const { t } = await getI18n();
   const me = await currentUser();
   const members = all<any>("SELECT * FROM members ORDER BY name");
   const assets = all<any>("SELECT * FROM assets WHERE status != 'retired' ORDER BY title");
   const start = nowLocal().slice(0, 11) + "09:00";
   return (
     <>
-      <PageHeader title="สร้างการจอง" subtitle="บันทึกเป็นร่างก่อน แล้วกดยืนยันการจองเมื่อพร้อม" />
+      <PageHeader title={t("สร้างการจอง")} subtitle={t("บันทึกเป็นร่างก่อน แล้วกดยืนยันการจองเมื่อพร้อม")} />
       <Flash sp={sp} />
       <form action={createBooking} className="card grid gap-5 p-6 md:grid-cols-2">
-        <div className="md:col-span-2"><Field label="ชื่อการจอง *"><input name="name" required className="input" placeholder="เช่น ถ่ายทำงานสัมมนาประจำปี" /></Field></div>
-        <Field label="ผู้ยืม">
+        <div className="md:col-span-2"><Field label={t("ชื่อการจอง *")}><input name="name" required className="input" placeholder={t("เช่น ถ่ายทำงานสัมมนาประจำปี")} /></Field></div>
+        <Field label={t("ผู้ยืม")}>
           <select name="custodian_id" defaultValue={me.id} className="input">
             {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
           </select>
         </Field>
-        <Field label="เริ่ม *"><input type="datetime-local" name="start_at" required defaultValue={start} className="input" /></Field>
-        <Field label="สิ้นสุด *"><input type="datetime-local" name="end_at" required defaultValue={plusDays(start, 1).slice(0, 11) + "18:00"} className="input" /></Field>
-        <div className="md:col-span-2"><Field label="หมายเหตุ"><textarea name="notes" rows={2} className="input" /></Field></div>
+        <Field label={t("เริ่ม *")}><input type="datetime-local" name="start_at" required defaultValue={start} className="input" /></Field>
+        <Field label={t("สิ้นสุด *")}><input type="datetime-local" name="end_at" required defaultValue={plusDays(start, 1).slice(0, 11) + "18:00"} className="input" /></Field>
+        <div className="md:col-span-2"><Field label={t("หมายเหตุ")}><textarea name="notes" rows={2} className="input" /></Field></div>
         <div className="md:col-span-2">
-          <span className="label">เลือกทรัพย์สิน</span>
+          <span className="label">{t("เลือกทรัพย์สิน")}</span>
           <div className="grid max-h-80 gap-1 overflow-y-auto rounded-lg border border-zinc-200 p-2 sm:grid-cols-2">
             {assets.map((a) => (
               <label key={a.id} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-zinc-50 has-[:checked]:bg-orange-50">
@@ -42,8 +44,8 @@ export default async function NewBooking({ searchParams }: { searchParams: Promi
           </div>
         </div>
         <div className="flex justify-end gap-2 md:col-span-2">
-          <a href="/bookings" className="btn-secondary">ยกเลิก</a>
-          <button className="btn-primary">บันทึกร่าง</button>
+          <a href="/bookings" className="btn-secondary">{t("ยกเลิก")}</a>
+          <button className="btn-primary">{t("บันทึกร่าง")}</button>
         </div>
       </form>
     </>

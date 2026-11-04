@@ -2,9 +2,12 @@ import QRCode from "qrcode";
 import { all } from "@/lib/db";
 import { baseUrl } from "@/lib/qr";
 import { PrintButton } from "@/components/print-button";
+import { getI18n } from "@/lib/i18n/server";
+
 
 export default async function Labels({ searchParams }: { searchParams: Promise<{ ids?: string | string[] }> }) {
   const sp = await searchParams;
+  const { t } = await getI18n();
   const ids = ([] as string[]).concat(sp.ids ?? []).flatMap((x) => x.split(",")).map(Number).filter(Boolean);
   const assets = ids.length
     ? all<any>(`SELECT * FROM assets WHERE id IN (${ids.map(() => "?").join(",")}) ORDER BY code`, ...ids)
@@ -17,8 +20,8 @@ export default async function Labels({ searchParams }: { searchParams: Promise<{
     <>
       <div className="no-print mb-6 flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold">ป้าย QR</h1>
-          <p className="text-sm text-zinc-500">{labels.length} ป้าย{ids.length === 0 && " (ทั้งหมด)"} — ติดบนทรัพย์สินเพื่อสแกนเปิดดูข้อมูล</p>
+          <h1 className="text-2xl font-semibold">{t("ป้าย QR")}</h1>
+          <p className="text-sm text-zinc-500">{t(ids.length === 0 ? "{n} ป้าย (ทั้งหมด)" : "{n} ป้าย", { n: labels.length })} — {t("ติดบนทรัพย์สินเพื่อสแกนเปิดดูข้อมูล")}</p>
         </div>
         <PrintButton />
       </div>

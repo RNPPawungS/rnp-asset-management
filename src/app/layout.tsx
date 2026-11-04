@@ -4,13 +4,19 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { currentUser, ROLES } from "@/lib/util";
 import { Nav } from "@/components/nav";
+import { I18nProvider } from "@/components/i18n-client";
+import { getI18n } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "RNP Asset Management", description: "ระบบจัดการทรัพย์สินภายในองค์กร" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: "RNP Asset Management", description: t("ระบบจัดการทรัพย์สินภายในองค์กร") };
+}
 export const dynamic = "force-dynamic";
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const path = (await headers()).get("x-pathname") || "/";
   const bare = path.startsWith("/login");
+  const { lang, t } = await getI18n();
   let sidebar: React.ReactNode = null;
   if (!bare) {
     const me = await currentUser();
@@ -21,10 +27,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-orange-100 font-semibold text-orange-700">{me.name.slice(0, 1)}</span>
             <div className="min-w-0 flex-1">
               <Link href={`/members/${me.id}`} className="block truncate text-sm font-medium hover:underline">{me.name}</Link>
-              <div className="truncate text-xs text-zinc-500">{ROLES[me.role]} · {me.email}</div>
+              <div className="truncate text-xs text-zinc-500">{t(ROLES[me.role])} · {me.email}</div>
             </div>
             <form action="/api/auth/logout" method="post">
-              <button className="btn-secondary btn-sm" title="ออกจากระบบ">ออก</button>
+              <button className="btn-secondary btn-sm" title={t("ออกจากระบบ")}>{t("ออก")}</button>
             </form>
           </div>
         }
@@ -32,20 +38,22 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     );
   }
   return (
-    <html lang="th">
+    <html lang={lang}>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet" />
       </head>
       <body className="min-h-screen bg-zinc-50 text-zinc-900 antialiased">
-        {bare ? children : (
-          <>
-            {sidebar}
-            <main className="lg:pl-60">
-              <div className="mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">{children}</div>
-            </main>
-          </>
-        )}
+        <I18nProvider lang={lang}>
+          {bare ? children : (
+            <>
+              {sidebar}
+              <main className="lg:pl-60">
+                <div className="mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">{children}</div>
+              </main>
+            </>
+          )}
+        </I18nProvider>
       </body>
     </html>
   );

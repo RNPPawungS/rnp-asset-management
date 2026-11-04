@@ -4,6 +4,7 @@ import { GOOGLE, googleEnabled, resolveMember } from "@/lib/auth";
 import { createSession, randomToken, sign, SESSION_COOKIE, SESSION_MAX_AGE } from "@/lib/session";
 import { baseUrl } from "@/lib/qr";
 import { logActivity } from "@/lib/db";
+import { getI18n } from "@/lib/i18n/server";
 
 function fail(base: string, msg: string) {
   const res = NextResponse.redirect(`${base}/login?err=${encodeURIComponent(msg)}`);
@@ -16,11 +17,12 @@ function fail(base: string, msg: string) {
 /** Hands a signed-in user back to the Android app, which trades this short-lived token for a session. */
 async function appHandoff(memberId: number, challenge: string) {
   const t = await sign({ hu: memberId, app: challenge, n: randomToken(), exp: Math.floor(Date.now() / 1000) + 120 });
+  const { t: tr, lang } = await getI18n();
   const link = `intent://auth?t=${encodeURIComponent(t)}#Intent;scheme=rnpassets;package=th.co.rnpexpress.assets;end`;
-  const html = `<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>กลับไปที่แอป</title><style>body{font-family:system-ui,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0;background:#fff7ed}
+  const html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${tr("กลับไปที่แอป")}</title><style>body{font-family:system-ui,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0;background:#fff7ed}
 div{text-align:center;padding:24px}a{display:inline-block;margin-top:16px;padding:12px 24px;border-radius:8px;background:#ea580c;color:#fff;text-decoration:none;font-weight:600}</style></head>
-<body><div><p>เข้าสู่ระบบสำเร็จ</p><a href="${link}">กลับไปที่แอป RNP Assets</a></div><script>location.href=${JSON.stringify(link)}</script></body></html>`;
+<body><div><p>${tr("เข้าสู่ระบบสำเร็จ")}</p><a href="${link}">${tr("กลับไปที่แอป RNP Assets")}</a></div><script>location.href=${JSON.stringify(link)}</script></body></html>`;
   const res = new NextResponse(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
   res.cookies.delete("oauth_state");
   res.cookies.delete("oauth_next");

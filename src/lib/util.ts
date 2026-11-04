@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { get } from "./db";
 import { SESSION_COOKIE, verify } from "./session";
 import { emailAllowed } from "./auth";
+import { LOCALE, type Lang } from "./i18n";
 
 export type Member = { id: number; name: string; email: string | null; department: string | null; role: string };
 
@@ -20,7 +21,7 @@ export const BOOKING_STATUS: Record<string, { label: string; cls: string }> = {
   ongoing: { label: "กำลังยืม", cls: "bg-amber-100 text-amber-800" },
   overdue: { label: "เกินกำหนดคืน", cls: "bg-red-100 text-red-800" },
   completed: { label: "คืนแล้ว", cls: "bg-emerald-100 text-emerald-800" },
-  cancelled: { label: "ยกเลิก", cls: "bg-zinc-200 text-zinc-600" },
+  cancelled: { label: "ยกเลิก@@status", cls: "bg-zinc-200 text-zinc-600" },
 };
 
 export const ROLES: Record<string, string> = { admin: "ผู้ดูแลระบบ", staff: "เจ้าหน้าที่", member: "ผู้ใช้ทั่วไป" };
@@ -60,25 +61,25 @@ function parse(s: string): { d: Date; tz: string } {
   return { d: new Date(s + "T00:00:00Z"), tz: "UTC" };
 }
 
-export function fmtDate(s?: string | null) {
+export function fmtDate(s?: string | null, lang: Lang = "th") {
   if (!s) return "-";
   const { d, tz } = parse(s);
   if (isNaN(d.getTime())) return s;
-  return d.toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric", timeZone: tz });
+  return d.toLocaleDateString(LOCALE[lang], { day: "numeric", month: "short", year: "numeric", timeZone: tz });
 }
 
-export function fmtDateTime(s?: string | null) {
+export function fmtDateTime(s?: string | null, lang: Lang = "th") {
   if (!s) return "-";
   const { d, tz } = parse(s);
   if (isNaN(d.getTime())) return s;
-  return d.toLocaleString("th-TH", {
+  return d.toLocaleString(LOCALE[lang], {
     day: "numeric", month: "short", year: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: tz,
   });
 }
 
-export function fmtMoney(n?: number | null) {
+export function fmtMoney(n?: number | null, lang: Lang = "th") {
   if (n == null) return "-";
-  return n.toLocaleString("th-TH", { style: "currency", currency: "THB", maximumFractionDigits: 0 });
+  return n.toLocaleString(LOCALE[lang], { style: "currency", currency: "THB", maximumFractionDigits: 0 });
 }
 
 export function str(fd: FormData, k: string) {

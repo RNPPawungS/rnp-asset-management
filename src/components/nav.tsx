@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { LangSwitch, useI18n } from "./i18n-client";
 
 type Item = { href: string; label: string; icon: string };
 
@@ -17,23 +18,24 @@ const groups: { title?: string; items: Item[] }[] = [
   {
     title: "ข้อมูลหลัก",
     items: [
-      { href: "/members", label: "ผู้ถือครอง", icon: "👥" },
+      { href: "/members", label: "ผู้ถือครอง@@plural", icon: "👥" },
       { href: "/custodians", label: "รายชื่อผู้ดูแล", icon: "🛡️" },
-      { href: "/categories", label: "หมวดหมู่", icon: "🗂️" },
+      { href: "/categories", label: "หมวดหมู่@@plural", icon: "🗂️" },
       { href: "/tags", label: "แท็ก", icon: "🏷️" },
-      { href: "/locations", label: "สถานที่", icon: "📍" },
+      { href: "/locations", label: "สถานที่@@plural", icon: "📍" },
     ],
   },
 ];
 
 export function Nav({ userSwitcher }: { userSwitcher: React.ReactNode }) {
   const path = usePathname();
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const links = (
     <nav className="space-y-4">
       {groups.map((g, gi) => (
         <div key={gi} className="space-y-0.5">
-          {g.title && <div className="px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-zinc-400">{g.title}</div>}
+          {g.title && <div className="px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-zinc-400">{t(g.title)}</div>}
           {g.items.map((i) => {
             const active = i.href === "/" ? path === "/" : path.startsWith(i.href);
             return (
@@ -46,7 +48,7 @@ export function Nav({ userSwitcher }: { userSwitcher: React.ReactNode }) {
                 }`}
               >
                 <span>{i.icon}</span>
-                {i.label}
+                {t(i.label)}
               </Link>
             );
           })}
@@ -58,7 +60,10 @@ export function Nav({ userSwitcher }: { userSwitcher: React.ReactNode }) {
     <>
       <header className="no-print sticky top-0 z-20 flex items-center justify-between border-b border-zinc-200 bg-white px-4 py-3 lg:hidden">
         <Link href="/" className="font-semibold">🗂️ RNP Assets</Link>
-        <button className="btn-secondary btn-sm" onClick={() => setOpen(!open)} aria-label="เมนู">☰</button>
+        <div className="flex items-center gap-2">
+          <LangSwitch />
+          <button className="btn-secondary btn-sm" onClick={() => setOpen(!open)} aria-label={t("เมนู")}>☰</button>
+        </div>
       </header>
       {open && <div className="no-print border-b border-zinc-200 bg-white p-3 lg:hidden">{links}<div className="mt-3">{userSwitcher}</div></div>}
       <aside className="no-print fixed inset-y-0 left-0 hidden w-60 flex-col border-r border-zinc-200 bg-white p-4 lg:flex">
@@ -67,7 +72,13 @@ export function Nav({ userSwitcher }: { userSwitcher: React.ReactNode }) {
           RNP Assets
         </Link>
         {links}
-        <div className="mt-auto border-t border-zinc-100 pt-4">{userSwitcher}</div>
+        <div className="mt-auto border-t border-zinc-100 pt-4">
+          <div className="mb-3 flex items-center justify-between px-1 text-xs text-zinc-500">
+            <span>🌐 {t("ภาษา")}</span>
+            <LangSwitch />
+          </div>
+          {userSwitcher}
+        </div>
       </aside>
     </>
   );
