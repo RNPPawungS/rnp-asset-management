@@ -6,18 +6,20 @@
  *  - items `[data-item]`; an item with `data-off` is hidden by another filter on the page
  *  - columns:
  *      tables: every `thead th` with text (and without `data-nofilter`) gets a filter button; a cell's
- *              value is its `data-v`, else its text, and it sorts by `data-s` when given
+ *              value is its `data-v`, else its text, and it sorts by `data-s` when given; a cell holding
+ *              several values (e.g. tags) lists them in `data-vs`, separated by "|"
  *      other lists: `[data-field="i"]` buttons in the toolbar; item values in `data-f{i}` / `data-s{i}`
  *  - `[data-list-reset]`, `[data-list-size]`, `[data-list-count]`, `[data-list-pager]`, `[data-list-empty]`
  * Each column menu works like a Google Sheets / Excel filter: sort A→Z or Z→A, search the values,
  * tick the values to keep. Other filters ask the list to re-apply by dispatching `list:refresh`.
  */
 export const PAGE_SIZES = [10, 20, 50, 100] as const;
-export const DEFAULT_PAGE_SIZE = 20;
-const SIZE_KEY = "rnp:pageSize";
+export const DEFAULT_PAGE_SIZE = 10;
+// Key renamed when the default changed to 10, so choices saved under the old default of 20 are dropped.
+const SIZE_KEY = "rnp:pageSize:v2";
 const MAX_VALUES = 500;
 
-type Col = { label: string; btn: HTMLButtonElement; values: string[]; sorts: string[] };
+type Col = { label: string; btn: HTMLButtonElement; values: string[][]; sorts: string[] };
 
 function fill(s: string, vars: Record<string, string | number>) {
   return s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
@@ -66,7 +68,13 @@ export function initList(root: HTMLElement): () => void {
       const cells = items.map((r) => (r as HTMLTableRowElement).cells[idx]);
       cols.push({
         label, btn,
-        values: cells.map((c) => clean(c?.dataset.v ?? c?.textContent)),
+        values: cells.map((c) => {
+          if (c?.dataset.vs !== undefined) {
+            const vs = c.dataset.vs.split("|").map(clean).filter(Boolean);
+            return vs.length ? vs : [""];
+          }
+          return [clean(c?.dataset.v ?? c?.textContent)];
+        }),
         sorts: cells.map((c) => clean(c?.dataset.s ?? c?.dataset.v ?? c?.textContent)),
       });
     });
@@ -75,7 +83,7 @@ export function initList(root: HTMLElement): () => void {
       const i = btn.dataset.field!;
       cols.push({
         label: clean(btn.textContent), btn,
-        values: items.map((it) => clean(it.getAttribute(`data-f${i}`))),
+        values: items.map((it) => [clean(it.getAttribute(`data-f${i}`))]),
         sorts: items.map((it) => clean(it.getAttribute(`data-s${i}`) ?? it.getAttribute(`data-f${i}`))),
       });
     });
@@ -129,7 +137,7 @@ export function initList(root: HTMLElement): () => void {
   // ---- filtering -----------------------------------------------------------------------------
   const idxOf = new Map(items.map((it, i) => [it, i]));
   const passes = (i: number, skip = -1) =>
-    !items[i].hasAttribute("data-off") && allowed.every((set, c) => c === skip || !set || set.has(cols[c].values[i]));
+    !items[i].hasAttribute("data-off") && allowed.every((set, c) => c === skip || !set || cols[c].values[i].some((v) => set.has(v)));
 
   function apply() {
     // Sorting reorders the DOM; without a sort the server's order comes back.
@@ -188,7 +196,7 @@ export function initList(root: HTMLElement): () => void {
     const col = cols[c];
     // Values present among items that pass every other filter, like a spreadsheet does.
     const counts = new Map<string, number>();
-    items.forEach((_, i) => { if (passes(i, c)) counts.set(col.values[i], (counts.get(col.values[i]) ?? 0) + 1); });
+    items.forEach((_, i) => { if (passes(i, c)) col.values[i].forEach((v) => counts.set(v, (counts.get(v) ?? 0) + 1)); });
     allowed[c]?.forEach((v) => { if (!counts.has(v)) counts.set(v, 0); });
     const values = [...counts.keys()].sort((a, b) => (a === "" ? 1 : b === "" ? -1 : collator.compare(a, b)));
     const checked = new Set(allowed[c] ?? values);
@@ -311,7 +319,14 @@ export function initList(root: HTMLElement): () => void {
     allowed.fill(null);
     sort = null;
     closeMenu();
-    form()?.reset();
+    const f = form();
+    if (f) {
+      f.reset();
+      // Filters that arrived through the address bar (e.g. ?holder=3) live in hidden inputs.
+      f.querySelectorAll<HTMLInputElement>("input[type=hidden]").forEach((i) => (i.value = ""));
+      f.querySelectorAll<HTMLElement>("[data-link-filters]").forEach((e) => (e.hidden = true));
+      f.dispatchEvent(new Event("change"));
+    }
     page = 1;
     apply();
   };
