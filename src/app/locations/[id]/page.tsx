@@ -26,7 +26,7 @@ export default async function LocationPage({ params, searchParams }: { params: P
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="card lg:col-span-2">
           <div className="border-b border-zinc-100 px-5 py-3 font-semibold">{t("ทรัพย์สินที่นี่ ({n})", { n: assets.length })}</div>
-          <AssetList assets={assets} />
+          <AssetList id="location-assets" assets={assets} />
         </div>
         <form action={saveLocation} className="card h-fit space-y-3 p-5">
           <h2 className="font-semibold">{t("แก้ไข")}</h2>

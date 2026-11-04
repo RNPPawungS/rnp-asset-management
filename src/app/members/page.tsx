@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ColumnFilter, ListTools } from "@/components/list-tools";
 import { all } from "@/lib/db";
 import { ROLES } from "@/lib/util";
 import { Field, Flash, PageHeader } from "@/components/ui";
@@ -30,14 +31,15 @@ export default async function Holders({ searchParams }: { searchParams: Promise<
       <Flash sp={sp} />
       <MasterNote />
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="card overflow-x-auto lg:col-span-2">
+        <ListTools id="member-list" className="card h-fit overflow-hidden lg:col-span-2">
+          <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-zinc-100">
             <thead className="bg-zinc-50">
-              <tr><th className="th">{t("รหัสพนักงาน")}</th><th className="th">{t("ชื่อ")}</th><th className="th">{t("แผนก")}</th><th className="th text-right">{t("ถือครอง")}</th><th className="th text-right">{t("ดูแล / ยืม")}</th><th className="th w-20"></th></tr>
+              <tr><th className="th"><ColumnFilter label={t("รหัสพนักงาน")} /></th><th className="th">{t("ชื่อ")}</th><th className="th">{t("แผนก")}</th><th className="th text-right">{t("ถือครอง")}</th><th className="th text-right">{t("ดูแล / ยืม")}</th><th className="th w-20"></th></tr>
             </thead>
             <tbody className="divide-y divide-zinc-100">
               {members.map((m) => (
-                <tr key={m.id} className="hover:bg-zinc-50">
+                <tr key={m.id} className="hover:bg-zinc-50" data-item="" data-key={m.employee_code ?? ""}>
                   <td className="td whitespace-nowrap font-mono text-xs">{m.employee_code || "-"}</td>
                   <td className="td">
                     <Link href={`/members/${m.id}`} className="font-medium hover:underline">{m.name}</Link>
@@ -59,7 +61,8 @@ export default async function Holders({ searchParams }: { searchParams: Promise<
               ))}
             </tbody>
           </table>
-        </div>
+          </div>
+        </ListTools>
         <form action={saveMember} className="card h-fit space-y-3 p-5">
           <h2 className="font-semibold">{t("เพิ่มผู้ถือครอง")}</h2>
           <Field label={t("รหัสพนักงาน")}><input name="employee_code" className="input font-mono" placeholder={t("เช่น EMP-0500")} /></Field>

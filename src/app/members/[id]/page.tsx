@@ -7,6 +7,7 @@ import { getI18n } from "@/lib/i18n/server";
 import { AssetList } from "@/components/asset-table";
 import { BookingStatus, Field, Flash } from "@/components/ui";
 import { deleteMember, saveMember } from "../../actions";
+import { ListTools } from "@/components/list-tools";
 
 export default async function HolderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
   const { id } = await params;
@@ -16,7 +17,7 @@ export default async function HolderPage({ params, searchParams }: { params: Pro
   if (!m) notFound();
   const held = all<any>("SELECT a.*, c.name custodian FROM assets a LEFT JOIN members c ON c.id=a.custodian_id WHERE a.holder_id=? ORDER BY a.title", m.id);
   const cared = all<any>("SELECT * FROM assets WHERE custodian_id=? ORDER BY title", m.id);
-  const bookings = all<any>("SELECT * FROM bookings WHERE custodian_id=? ORDER BY start_at DESC LIMIT 20", m.id);
+  const bookings = all<any>("SELECT * FROM bookings WHERE custodian_id=? ORDER BY start_at DESC", m.id);
   return (
     <>
       <div className="mb-2 text-sm text-zinc-500"><Link href="/members" className="hover:underline">{t("ผู้ถือครอง@@plural")}</Link> / {m.name}</div>
@@ -37,23 +38,26 @@ export default async function HolderPage({ params, searchParams }: { params: Pro
         <div className="space-y-6 lg:col-span-2">
           <div className="card">
             <div className="border-b border-zinc-100 px-5 py-3 font-semibold">{t("ทรัพย์สินที่ถือครอง ({n})", { n: held.length })}</div>
-            <AssetList assets={held} />
+            <AssetList id="held-assets" assets={held} />
           </div>
           <div className="card">
             <div className="border-b border-zinc-100 px-5 py-3 font-semibold">{t("ทรัพย์สินที่ดูแล / ยืมอยู่ ({n})", { n: cared.length })}</div>
-            <AssetList assets={cared} />
+            <AssetList id="cared-assets" assets={cared} />
           </div>
           <div className="card">
             <div className="border-b border-zinc-100 px-5 py-3 font-semibold">{t("ประวัติการจอง")}</div>
+            {bookings.length === 0 ? <div className="px-5 py-6 text-center text-sm text-zinc-500">{t("ยังไม่มีการจอง")}</div> : (
+            <ListTools id="member-bookings" filterLabel={t("ชื่อการจอง")}>
             <ul className="divide-y divide-zinc-100">
               {bookings.map((b) => (
-                <li key={b.id}><Link href={`/bookings/${b.id}`} className="flex items-center justify-between px-5 py-3 text-sm hover:bg-zinc-50">
+                <li key={b.id} data-item="" data-key={b.name}><Link href={`/bookings/${b.id}`} className="flex items-center justify-between px-5 py-3 text-sm hover:bg-zinc-50">
                   <span><b>{b.name}</b><span className="block text-xs text-zinc-500">{fmtDateTime(b.start_at)} → {fmtDateTime(b.end_at)}</span></span>
                   <BookingStatus status={bookingDisplayStatus(b)} />
                 </Link></li>
               ))}
-              {bookings.length === 0 && <li className="px-5 py-6 text-center text-sm text-zinc-500">{t("ยังไม่มีการจอง")}</li>}
             </ul>
+            </ListTools>
+            )}
           </div>
         </div>
         <form action={saveMember} className="card h-fit space-y-3 p-5">

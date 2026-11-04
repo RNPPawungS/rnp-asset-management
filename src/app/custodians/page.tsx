@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ColumnFilter, ListTools } from "@/components/list-tools";
 import { all } from "@/lib/db";
 import { Empty, Field, Flash, PageHeader } from "@/components/ui";
 import { addCustodian, removeCustodian } from "../actions";
@@ -20,14 +21,15 @@ export default async function Custodians({ searchParams }: { searchParams: Promi
       <PageHeader title={t("รายชื่อผู้ดูแล")} subtitle={t("ข้อมูลหลัก · ผู้ถือครองที่รับผิดชอบดูแลทรัพย์สินได้ (ถือครองทรัพย์สินเองได้ด้วย) ใช้ในฟอร์มทรัพย์สินและปุ่มมอบหมายผู้ดูแล")} />
       <Flash sp={sp} />
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="card overflow-x-auto lg:col-span-2">
+        <ListTools id="custodian-list" className="card h-fit overflow-hidden lg:col-span-2">
+          <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-zinc-100">
             <thead className="bg-zinc-50">
-              <tr><th className="th">{t("รหัสพนักงาน")}</th><th className="th">{t("ผู้ดูแล")}</th><th className="th">{t("แผนก")}</th><th className="th">{t("เบอร์โทร")}</th><th className="th text-right">{t("ดูแลอยู่")}</th><th className="th"></th></tr>
+              <tr><th className="th"><ColumnFilter label={t("รหัสพนักงาน")} /></th><th className="th">{t("ผู้ดูแล")}</th><th className="th">{t("แผนก")}</th><th className="th">{t("เบอร์โทร")}</th><th className="th text-right">{t("ดูแลอยู่")}</th><th className="th"></th></tr>
             </thead>
             <tbody className="divide-y divide-zinc-100">
               {custodians.map((m) => (
-                <tr key={m.id} className="hover:bg-zinc-50">
+                <tr key={m.id} className="hover:bg-zinc-50" data-item="" data-key={m.employee_code ?? ""}>
                   <td className="td whitespace-nowrap font-mono text-xs">{m.employee_code || "-"}</td>
                   <td className="td"><Link href={`/members/${m.id}`} className="font-medium hover:underline">{m.name}</Link><div className="text-xs text-zinc-500">{m.email || "-"}</div></td>
                   <td className="td">{m.department || "-"}</td>
@@ -46,8 +48,9 @@ export default async function Custodians({ searchParams }: { searchParams: Promi
               ))}
             </tbody>
           </table>
+          </div>
           {custodians.length === 0 && <Empty>{t("ยังไม่มีผู้ดูแล เพิ่มได้จากแบบฟอร์มด้านขวา")}</Empty>}
-        </div>
+        </ListTools>
         <div className="space-y-6">
           {others.length > 0 && (
             <form action={addCustodian} className="card space-y-3 p-5">

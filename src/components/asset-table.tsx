@@ -1,15 +1,17 @@
 import Link from "next/link";
 import { AssetStatus, Empty, Thumb } from "./ui";
 import { getI18n } from "@/lib/i18n/server";
+import { ListTools } from "./list-tools";
 
-/** Compact asset list used on location, member and custodian pages. */
-export async function AssetList({ assets, extra }: { assets: any[]; extra?: (a: any) => React.ReactNode }) {
+/** Compact asset list used on location, member and custodian pages, paged and filterable by name. */
+export async function AssetList({ id, assets, extra }: { id: string; assets: any[]; extra?: (a: any) => React.ReactNode }) {
   const { t } = await getI18n();
   if (assets.length === 0) return <Empty>{t("ยังไม่มีทรัพย์สิน")}</Empty>;
   return (
+    <ListTools id={id} filterLabel={t("ชื่อทรัพย์สิน")}>
     <ul className="divide-y divide-zinc-100">
       {assets.map((a) => (
-        <li key={a.id} className="flex items-center gap-3 px-5 py-3">
+        <li key={a.id} className="flex items-center gap-3 px-5 py-3" data-item="" data-key={a.title}>
           <Thumb image={a.image} title={a.title} />
           <div className="min-w-0 flex-1">
             <Link href={`/assets/${a.id}`} className="font-medium hover:underline">{a.title}</Link>
@@ -20,5 +22,6 @@ export async function AssetList({ assets, extra }: { assets: any[]; extra?: (a: 
         </li>
       ))}
     </ul>
+    </ListTools>
   );
 }

@@ -36,3 +36,6 @@
   .no-print { display: none !important; }
   body { background: white !important; }
 }
+
+/* Before the list script runs, show only the first page (default 20 rows) to avoid a long flash. */
+[data-list]:not([data-ready]) [data-item]:nth-child(n + 21) { display: none; }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ListTools } from "@/components/list-tools";
 import { all } from "@/lib/db";
 import { Empty, Field, Flash, PageHeader } from "@/components/ui";
 import { MasterNote } from "@/components/master-note";
@@ -16,9 +17,10 @@ export default async function Locations({ searchParams }: { searchParams: Promis
       <Flash sp={sp} />
       <MasterNote />
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="grid gap-4 sm:grid-cols-2 lg:col-span-2">
+        <ListTools id="location-list" standalone filterLabel={t("ชื่อสถานที่")} className="lg:col-span-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           {locs.map((l) => (
-            <Link key={l.id} href={`/locations/${l.id}`} className="card p-5 transition hover:shadow-md">
+            <Link key={l.id} href={`/locations/${l.id}`} className="card p-5 transition hover:shadow-md" data-item="" data-key={l.name}>
               <div className="font-semibold">📍 {l.name}</div>
               <div className="text-sm text-zinc-500">{l.description}</div>
               {l.address && <div className="mt-1 text-xs text-zinc-400">{l.address}</div>}
@@ -27,6 +29,7 @@ export default async function Locations({ searchParams }: { searchParams: Promis
           ))}
           {locs.length === 0 && <div className="card sm:col-span-2"><Empty>{t("ยังไม่มีสถานที่")}</Empty></div>}
         </div>
+        </ListTools>
         <form action={saveLocation} className="card h-fit space-y-3 p-5">
           <h2 className="font-semibold">{t("เพิ่มสถานที่")}</h2>
           <Field label={t("ชื่อสถานที่")}><input name="name" required className="input" /></Field>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ColumnFilter, ListTools } from "@/components/list-tools";
 import { PageHeader } from "@/components/ui";
 import { getImportResult, type ImportRowStatus } from "@/lib/import-results";
 import { LOCALE } from "@/lib/i18n";
@@ -63,15 +64,16 @@ export default async function ImportResult({ searchParams }: { searchParams: Pro
             className={`rounded-full border px-3 py-1 text-xs ${filter === k ? "border-orange-600 bg-orange-50 text-orange-700" : "border-zinc-200 text-zinc-600 hover:bg-zinc-50"}`}>{t(label)}</Link>
         ))}
       </div>
-      <div className="card overflow-x-auto">
+      <ListTools id="import-result-list" className="card overflow-hidden">
+        <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-zinc-100">
           <thead className="bg-zinc-50">
-            <tr><th className="th w-16">{t("แถว")}</th><th className="th">{t("สถานะ")}</th><th className="th">{t("รหัสพนักงาน")}</th><th className="th">{t("ชื่อ-นามสกุล")}</th><th className="th">{t("แผนก")}</th><th className="th">{t("หมายเหตุ")}</th></tr>
+            <tr><th className="th w-24"><ColumnFilter label={t("แถว")} /></th><th className="th">{t("สถานะ")}</th><th className="th">{t("รหัสพนักงาน")}</th><th className="th">{t("ชื่อ-นามสกุล")}</th><th className="th">{t("แผนก")}</th><th className="th">{t("หมายเหตุ")}</th></tr>
           </thead>
           <tbody className="divide-y divide-zinc-100">
             {rows.length === 0 && <tr><td colSpan={6} className="td text-center text-zinc-400">{t("ไม่มีรายการ")}</td></tr>}
             {rows.map((r) => (
-              <tr key={r.line}>
+              <tr key={r.line} data-item="">
                 <td className="td text-xs text-zinc-500">{r.line}</td>
                 <td className="td"><span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS[r.status].cls}`}>{t(STATUS[r.status].label)}</span></td>
                 <td className="td whitespace-nowrap font-mono text-xs">{r.code || "-"}</td>
@@ -82,7 +84,8 @@ export default async function ImportResult({ searchParams }: { searchParams: Pro
             ))}
           </tbody>
         </table>
-      </div>
+        </div>
+      </ListTools>
     </>
   );
 }
