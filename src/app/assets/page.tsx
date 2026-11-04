@@ -4,7 +4,7 @@ import { ASSET_STATUS } from "@/lib/util";
 import { getI18n } from "@/lib/i18n/server";
 import { AssetStatus, CategoryBadge, Flash, PageHeader, Thumb } from "@/components/ui";
 import { QuickFilter } from "@/components/quick-filter-client";
-import { ColumnFilter, ListTools } from "@/components/list-tools";
+import { ListTools } from "@/components/list-tools";
 
 const FILTERS = ["q", "status", "category", "location", "holder", "custodian", "tag"] as const;
 
@@ -93,7 +93,7 @@ export default async function Assets({ searchParams }: { searchParams: Promise<R
             <thead className="bg-zinc-50">
               <tr>
                 <th className="th w-8"></th>
-                <th className="th"><ColumnFilter label={t("รหัส RNP")} /></th>
+                <th className="th">{t("รหัส RNP")}</th>
                 <th className="th">{t("ทรัพย์สิน")}</th>
                 <th className="th">{t("สถานะ")}</th>
                 <th className="th">{t("หมวดหมู่")}</th>
@@ -106,14 +106,14 @@ export default async function Assets({ searchParams }: { searchParams: Promise<R
             <tbody className="divide-y divide-zinc-100">
               {assets.map((a) => (
                 <tr
-                  key={a.id} className="hover:bg-zinc-50" data-row="" data-item="" data-key={a.rnp_code ?? ""}
+                  key={a.id} className="hover:bg-zinc-50" data-row="" data-item=""
                   data-search={searchText(a)} data-status={a.status} data-category={a.category_id ?? ""}
                   data-location={a.location_id ?? ""} data-holder={a.holder_id ?? ""} data-custodian={a.custodian_id ?? ""}
                   data-tag={a.tag_ids ?? ""}
                 >
                   <td className="td"><input type="checkbox" name="ids" value={a.id} form="labels" className="accent-orange-600" aria-label={t("เลือก {title}", { title: a.title })} /></td>
                   <td className="td whitespace-nowrap font-mono text-xs">{a.rnp_code ?? <span className="text-zinc-400">-</span>}</td>
-                  <td className="td">
+                  <td className="td" data-v={a.title}>
                     <Link href={`/assets/${a.id}`} className="flex items-center gap-3">
                       <Thumb image={a.image} title={a.title} />
                       <div>
@@ -125,9 +125,9 @@ export default async function Assets({ searchParams }: { searchParams: Promise<R
                   <td className="td"><AssetStatus status={a.status} /></td>
                   <td className="td"><CategoryBadge name={a.cat} color={a.color} /></td>
                   <td className="td">{a.loc ?? "-"}</td>
-                  <td className="td">{a.holder ?? "-"}{a.holder_code && <div className="font-mono text-xs text-zinc-400">{a.holder_code}</div>}</td>
-                  <td className="td">{a.custodian ?? "-"}{a.custodian_code && <div className="font-mono text-xs text-zinc-400">{a.custodian_code}</div>}</td>
-                  <td className="td text-right">{fmtMoney(a.value)}</td>
+                  <td className="td" data-v={a.holder ?? ""}>{a.holder ?? "-"}{a.holder_code && <div className="font-mono text-xs text-zinc-400">{a.holder_code}</div>}</td>
+                  <td className="td" data-v={a.custodian ?? ""}>{a.custodian ?? "-"}{a.custodian_code && <div className="font-mono text-xs text-zinc-400">{a.custodian_code}</div>}</td>
+                  <td className="td text-right" data-s={a.value ?? ""}>{fmtMoney(a.value)}</td>
                 </tr>
               ))}
             </tbody>

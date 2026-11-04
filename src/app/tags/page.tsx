@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ColumnFilter, ListTools } from "@/components/list-tools";
+import { ListTools } from "@/components/list-tools";
 import { all } from "@/lib/db";
 import { Empty, Flash, PageHeader } from "@/components/ui";
 import { MasterNote } from "@/components/master-note";
@@ -19,11 +19,11 @@ export default async function Tags({ searchParams }: { searchParams: Promise<Rec
       <ListTools id="tag-list" className="card overflow-hidden">
         <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-zinc-100">
-          <thead className="bg-zinc-50"><tr><th className="th"><ColumnFilter label={t("ชื่อแท็ก")} /></th><th className="th text-right">{t("ทรัพย์สิน")}</th><th className="th w-48"></th></tr></thead>
+          <thead className="bg-zinc-50"><tr><th className="th">{t("ชื่อแท็ก")}</th><th className="th text-right">{t("ทรัพย์สิน")}</th><th className="th w-48"></th></tr></thead>
           <tbody className="divide-y divide-zinc-100">
             {tags.map((tg) => (
-              <tr key={tg.id} data-item="" data-key={tg.name}>
-                <td className="td"><input form={`tag-${tg.id}`} name="name" defaultValue={tg.name} required className="input" aria-label={t("ชื่อแท็ก")} /></td>
+              <tr key={tg.id} data-item="">
+                <td className="td" data-v={tg.name}><input form={`tag-${tg.id}`} name="name" defaultValue={tg.name} required className="input" aria-label={t("ชื่อแท็ก")} /></td>
                 <td className="td text-right"><Link href={`/assets?tag=${tg.id}`} className="hover:underline">{tg.n}</Link></td>
                 <td className="td">
                   <div className="flex justify-end gap-2">

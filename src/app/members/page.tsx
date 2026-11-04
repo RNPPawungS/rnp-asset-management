@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ColumnFilter, ListTools } from "@/components/list-tools";
+import { ListTools } from "@/components/list-tools";
 import { all } from "@/lib/db";
 import { ROLES } from "@/lib/util";
 import { Field, Flash, PageHeader } from "@/components/ui";
@@ -35,13 +35,13 @@ export default async function Holders({ searchParams }: { searchParams: Promise<
           <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-zinc-100">
             <thead className="bg-zinc-50">
-              <tr><th className="th"><ColumnFilter label={t("รหัสพนักงาน")} /></th><th className="th">{t("ชื่อ")}</th><th className="th">{t("แผนก")}</th><th className="th text-right">{t("ถือครอง")}</th><th className="th text-right">{t("ดูแล / ยืม")}</th><th className="th w-20"></th></tr>
+              <tr><th className="th">{t("รหัสพนักงาน")}</th><th className="th">{t("ชื่อ")}</th><th className="th">{t("แผนก")}</th><th className="th text-right">{t("ถือครอง")}</th><th className="th text-right">{t("ดูแล / ยืม")}</th><th className="th w-20"></th></tr>
             </thead>
             <tbody className="divide-y divide-zinc-100">
               {members.map((m) => (
-                <tr key={m.id} className="hover:bg-zinc-50" data-item="" data-key={m.employee_code ?? ""}>
+                <tr key={m.id} className="hover:bg-zinc-50" data-item="">
                   <td className="td whitespace-nowrap font-mono text-xs">{m.employee_code || "-"}</td>
-                  <td className="td">
+                  <td className="td" data-v={m.name}>
                     <Link href={`/members/${m.id}`} className="font-medium hover:underline">{m.name}</Link>
                     {m.is_custodian ? <span className="ml-2 rounded-full bg-sky-100 px-2 py-0.5 text-xs text-sky-800">{t("ผู้ดูแล")}</span> : null}
                     <div className="text-xs text-zinc-500">{t(ROLES[m.role])}{m.email ? ` · ${m.email}` : ""}</div>

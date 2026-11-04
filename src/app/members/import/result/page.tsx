@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ColumnFilter, ListTools } from "@/components/list-tools";
+import { ListTools } from "@/components/list-tools";
 import { PageHeader } from "@/components/ui";
 import { getImportResult, type ImportRowStatus } from "@/lib/import-results";
 import { LOCALE } from "@/lib/i18n";
@@ -68,7 +68,7 @@ export default async function ImportResult({ searchParams }: { searchParams: Pro
         <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-zinc-100">
           <thead className="bg-zinc-50">
-            <tr><th className="th w-24"><ColumnFilter label={t("แถว")} /></th><th className="th">{t("สถานะ")}</th><th className="th">{t("รหัสพนักงาน")}</th><th className="th">{t("ชื่อ-นามสกุล")}</th><th className="th">{t("แผนก")}</th><th className="th">{t("หมายเหตุ")}</th></tr>
+            <tr><th className="th w-24">{t("แถว")}</th><th className="th">{t("สถานะ")}</th><th className="th">{t("รหัสพนักงาน")}</th><th className="th">{t("ชื่อ-นามสกุล")}</th><th className="th">{t("แผนก")}</th><th className="th">{t("หมายเหตุ")}</th></tr>
           </thead>
           <tbody className="divide-y divide-zinc-100">
             {rows.length === 0 && <tr><td colSpan={6} className="td text-center text-zinc-400">{t("ไม่มีรายการ")}</td></tr>}

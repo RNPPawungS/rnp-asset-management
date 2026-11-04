@@ -2,12 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ConfirmButton } from "@/components/confirm-button";
 import { all, get } from "@/lib/db";
-import { ROLES, bookingDisplayStatus } from "@/lib/util";
+import { BOOKING_STATUS, ROLES, bookingDisplayStatus } from "@/lib/util";
 import { getI18n } from "@/lib/i18n/server";
 import { AssetList } from "@/components/asset-table";
 import { BookingStatus, Field, Flash } from "@/components/ui";
 import { deleteMember, saveMember } from "../../actions";
-import { ListTools } from "@/components/list-tools";
+import { fieldData, ListTools } from "@/components/list-tools";
 
 export default async function HolderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
   const { id } = await params;
@@ -47,10 +47,10 @@ export default async function HolderPage({ params, searchParams }: { params: Pro
           <div className="card">
             <div className="border-b border-zinc-100 px-5 py-3 font-semibold">{t("ประวัติการจอง")}</div>
             {bookings.length === 0 ? <div className="px-5 py-6 text-center text-sm text-zinc-500">{t("ยังไม่มีการจอง")}</div> : (
-            <ListTools id="member-bookings" filterLabel={t("ชื่อการจอง")}>
+            <ListTools id="member-bookings" fields={[t("ชื่อการจอง"), t("สถานะ"), t("เริ่ม")]}>
             <ul className="divide-y divide-zinc-100">
               {bookings.map((b) => (
-                <li key={b.id} data-item="" data-key={b.name}><Link href={`/bookings/${b.id}`} className="flex items-center justify-between px-5 py-3 text-sm hover:bg-zinc-50">
+                <li key={b.id} {...fieldData([b.name, t(BOOKING_STATUS[bookingDisplayStatus(b)]?.label ?? b.status), fmtDateTime(b.start_at)], [null, null, b.start_at])}><Link href={`/bookings/${b.id}`} className="flex items-center justify-between px-5 py-3 text-sm hover:bg-zinc-50">
                   <span><b>{b.name}</b><span className="block text-xs text-zinc-500">{fmtDateTime(b.start_at)} → {fmtDateTime(b.end_at)}</span></span>
                   <BookingStatus status={bookingDisplayStatus(b)} />
                 </Link></li>
