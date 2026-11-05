@@ -12,6 +12,7 @@ const groups: { title?: string; items: Item[] }[] = [
     items: [
       { href: "/", label: "แดชบอร์ด", icon: "📊" },
       { href: "/assets", label: "ทรัพย์สิน", icon: "📦" },
+      { href: "/services", label: "ค่าบริการ", icon: "🧾" },
       { href: "/bookings", label: "การจอง / ยืม-คืน", icon: "📅" },
       { href: "/scan", label: "สแกน QR", icon: "📷" },
     ],
