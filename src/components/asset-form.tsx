@@ -14,7 +14,7 @@ export async function AssetForm({ action, asset, tagIds = [] }: { action: (fd: F
   const tags = all<any>("SELECT * FROM tags ORDER BY name");
   const locked = asset?.status === "checked_out";
   return (
-    <form action={action} className="card grid gap-5 p-6 md:grid-cols-2">
+    <form action={action} className="card grid gap-5 p-4 sm:p-6 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
       {asset && <input type="hidden" name="id" value={asset.id} />}
       <Field label={t("รหัสทรัพย์สิน RNP")} hint={asset ? t("รหัสในระบบ: {code}", { code: asset.code }) : t("รหัสในระบบ (AST-xxxxx) จะออกให้อัตโนมัติ")}>
         <input name="rnp_code" defaultValue={asset?.rnp_code ?? ""} className="input font-mono" placeholder={t("เช่น RNP-IT-68-0001")} />
@@ -22,7 +22,7 @@ export async function AssetForm({ action, asset, tagIds = [] }: { action: (fd: F
       <Field label={t("ชื่อทรัพย์สิน *")}>
         <input name="title" required defaultValue={asset?.title} className="input" placeholder={t("เช่น MacBook Pro 14 นิ้ว")} />
       </Field>
-      <div className="md:col-span-2">
+      <div className="col-span-full">
         <Field label={t("รายละเอียด")}>
           <textarea name="description" rows={3} defaultValue={asset?.description ?? ""} className="input" />
         </Field>
@@ -76,7 +76,7 @@ export async function AssetForm({ action, asset, tagIds = [] }: { action: (fd: F
           <label className="mt-2 flex items-center gap-2 text-sm text-zinc-600"><input type="checkbox" name="remove_image" /> {t("ลบรูปเดิม")}</label>
         )}
       </Field>
-      <div className="md:col-span-2">
+      <div className="col-span-full">
         <span className="label">{t("แท็ก")}</span>
         <div className="flex flex-wrap gap-2">
           {tags.map((tg) => (
@@ -88,7 +88,7 @@ export async function AssetForm({ action, asset, tagIds = [] }: { action: (fd: F
           {tags.length === 0 && <span className="text-sm text-zinc-500">{t("ยังไม่มีแท็ก")}</span>}
         </div>
       </div>
-      <div className="flex justify-end gap-2 md:col-span-2">
+      <div className="flex justify-end gap-2 col-span-full">
         <a href={asset ? `/assets/${asset.id}` : "/assets"} className="btn-secondary">{t("ยกเลิก")}</a>
         <button className="btn-primary">{t("บันทึก")}</button>
       </div>

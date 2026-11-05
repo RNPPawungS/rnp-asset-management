@@ -25,7 +25,7 @@ export default async function Labels({ searchParams }: { searchParams: Promise<{
         </div>
         <PrintButton />
       </div>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 print:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 print:grid-cols-3">
         {labels.map((a) => (
           <div key={a.id} className="flex break-inside-avoid items-center gap-3 rounded-lg border-2 border-dashed border-zinc-300 bg-white p-3">
             <div className="w-20 shrink-0" dangerouslySetInnerHTML={{ __html: a.svg }} />
