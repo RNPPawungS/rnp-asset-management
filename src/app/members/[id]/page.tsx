@@ -31,9 +31,12 @@ export default async function HolderPage({ params, searchParams }: { params: Pro
             {t(ROLES[m.role])}{m.is_custodian ? ` · ${t("ผู้ดูแลทรัพย์สิน")}` : ""} · {[m.position, m.department].filter(Boolean).join(" · ") || "-"} · {m.email || "-"}{m.phone ? ` · ${m.phone}` : ""}
           </p>
         </div>
+        <div className="flex shrink-0 flex-col items-end gap-2">
+        <a href={`/members/${m.id}/acknowledgement`} target="_blank" className="btn-primary">🖨️ {t("พิมพ์ใบรับทราบการถือครองทรัพย์สิน")}</a>
         {held.length > 0
           ? <span className="max-w-56 text-right text-xs text-zinc-500">{t("ลบได้เมื่อไม่มีทรัพย์สินที่ถือครองแล้ว (ตอนนี้ {n} รายการ)", { n: held.length })}</span>
           : <form action={deleteMember}><input type="hidden" name="id" value={m.id} /><ConfirmButton message={t("ลบ {name} ออกจากรายชื่อผู้ถือครอง?", { name: m.name })}>{t("ลบผู้ถือครอง")}</ConfirmButton></form>}
+        </div>
       </div>
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">

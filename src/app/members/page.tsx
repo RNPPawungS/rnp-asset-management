@@ -46,7 +46,7 @@ export default async function Holders({ searchParams }: { searchParams: Promise<
           <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-zinc-100">
             <thead className="bg-zinc-50">
-              <tr><th className="th">{t("รหัสพนักงาน")}</th><th className="th">{t("ชื่อ")}</th><th className="th">{t("ตำแหน่ง")}</th><th className="th">{t("แผนก")}</th><th className="th text-right">{t("ถือครอง")}</th><th className="th text-right">{t("ดูแล / ยืม")}</th><th className="th w-20"></th></tr>
+              <tr><th className="th">{t("รหัสพนักงาน")}</th><th className="th">{t("ชื่อ")}</th><th className="th">{t("ตำแหน่ง")}</th><th className="th">{t("แผนก")}</th><th className="th text-right">{t("ถือครอง")}</th><th className="th text-right">{t("ดูแล / ยืม")}</th><th className="th w-28"></th></tr>
             </thead>
             <tbody className="divide-y divide-zinc-100">
               {members.map((m) => (
@@ -62,12 +62,16 @@ export default async function Holders({ searchParams }: { searchParams: Promise<
                   <td className="td text-right"><Link href={`/assets?holder=${m.id}`} className="hover:underline">{m.held}</Link></td>
                   <td className="td text-right"><Link href={`/assets?custodian=${m.id}`} className="hover:underline">{m.cared}</Link></td>
                   <td className="td text-right">
+                    <div className="flex items-center justify-end gap-2">
+                    {/* Plain <a> in a new tab: the print page has its own bare layout, which needs a full page load. */}
+                    <a href={`/members/${m.id}/acknowledgement`} target="_blank" className="btn-secondary btn-sm" title={t("พิมพ์ใบรับทราบการถือครองทรัพย์สิน")} aria-label={t("พิมพ์ใบรับทราบการถือครองทรัพย์สิน")}>🖨️</a>
                     {m.held > 0 || m.id === me.id
-                      ? <span className="text-xs text-zinc-400" title={m.held > 0 ? t("ต้องเปลี่ยนผู้ถือครองของทรัพย์สินก่อนจึงจะลบได้") : t("ผู้ใช้ที่กำลังใช้งานอยู่")}>{t("ลบไม่ได้")}</span>
+                      ? <span className="whitespace-nowrap text-xs text-zinc-400" title={m.held > 0 ? t("ต้องเปลี่ยนผู้ถือครองของทรัพย์สินก่อนจึงจะลบได้") : t("ผู้ใช้ที่กำลังใช้งานอยู่")}>{t("ลบไม่ได้")}</span>
                       : <form action={deleteMember}>
                           <input type="hidden" name="id" value={m.id} /><input type="hidden" name="back" value="list" />
                           <ConfirmButton className="btn-danger btn-sm" message={t("ลบ {name} ออกจากรายชื่อผู้ถือครอง?", { name: m.name })}>{t("ลบ")}</ConfirmButton>
                         </form>}
+                    </div>
                   </td>
                 </tr>
               ))}

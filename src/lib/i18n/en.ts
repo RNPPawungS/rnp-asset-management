@@ -47,6 +47,8 @@ export const EN: Record<string, string> = {
   "นำเข้า": "Import",
   "ล้าง": "Clear",
   "พิมพ์": "Print",
+  "กลับ": "Back",
+  "พิมพ์ใบรับทราบการถือครองทรัพย์สิน": "Print custody acknowledgement",
   "ระบบ": "System",
   "ยืนยันการลบ?": "Confirm delete?",
   "รายละเอียด": "Details",
