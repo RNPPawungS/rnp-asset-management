@@ -56,12 +56,13 @@ export function seed(db: Database.Database) {
     act.run(6, 1, "custody", "มอบหมายให้ สมหญิง รักงาน ดูแล");
     act.run(7, 2, "note", "ส่งซ่อมแบตเตอรี่เสื่อม");
 
-    const sv = db.prepare("INSERT INTO recurring_services (description, vendor, due_date, ref_url) VALUES (?,?,?,?)");
-    sv.run("อินเทอร์เน็ตสำนักงานใหญ่ 1Gbps (รายเดือน)", "AIS Business", "2026-11-10", null);
-    sv.run("Microsoft 365 Business Standard 25 users (รายปี)", "Microsoft", "2027-01-15", "https://admin.microsoft.com/");
-    sv.run("ค่าเช่าเครื่องถ่ายเอกสาร (รายเดือน)", "Fuji Business Innovation", "2026-11-01", null);
-    sv.run("Google Workspace (รายปี)", "Google", "2027-03-31", null);
-    sv.run("ค่าบำรุงรักษาเครื่องปรับอากาศ (ราย 6 เดือน)", "บจก. แอร์เซอร์วิส", "2026-12-05", null);
+    const sv = db.prepare("INSERT INTO recurring_services (description, vendor, due_date) VALUES (?,?,?)");
+    sv.run("อินเทอร์เน็ตสำนักงานใหญ่ 1Gbps (รายเดือน)", "AIS Business", "2026-11-10");
+    sv.run("Microsoft 365 Business Standard 25 users (รายปี)", "Microsoft", "2027-01-15");
+    sv.run("ค่าเช่าเครื่องถ่ายเอกสาร (รายเดือน)", "Fuji Business Innovation", "2026-11-01");
+    sv.run("Google Workspace (รายปี)", "Google", "2027-03-31");
+    sv.run("ค่าบำรุงรักษาเครื่องปรับอากาศ (ราย 6 เดือน)", "บจก. แอร์เซอร์วิส", "2026-12-05");
+    db.prepare("INSERT INTO service_docs (service_id, url) VALUES (2, 'https://admin.microsoft.com/')").run();
   });
   tx();
 }
