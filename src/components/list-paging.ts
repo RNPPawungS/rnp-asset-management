@@ -151,7 +151,9 @@ export function initList(root: HTMLElement): () => void {
     page = Math.min(Math.max(1, page), pages);
     const from = size ? (page - 1) * size : 0;
     const to = size ? Math.min(matched.length, from + size) : matched.length;
-    items.forEach((it) => (it.hidden = true));
+    // data-match marks every item that passes the filters on any page (used e.g. by label export).
+    items.forEach((it) => { it.hidden = true; it.removeAttribute("data-match"); });
+    matched.forEach((it) => it.setAttribute("data-match", ""));
     for (let i = from; i < to; i++) matched[i].hidden = false;
 
     if (count) {
