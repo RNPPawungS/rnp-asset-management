@@ -100,3 +100,13 @@ export function personLabel(m: { employee_code?: string | null; name: string; po
   const extra = [m.position, m.department].filter(Boolean).join(" · ");
   return `${m.employee_code ? `${m.employee_code} · ` : ""}${m.name}${extra ? ` (${extra})` : ""}`;
 }
+
+/** File types accepted as a ค่าบริการ reference document (quotation, invoice, contract...). */
+export const DOC_EXTS = [".pdf", ".png", ".jpg", ".jpeg", ".webp", ".doc", ".docx", ".xls", ".xlsx"];
+
+/** Days from today (Bangkok) until a YYYY-MM-DD due date; negative once it has passed. */
+export function daysUntil(date?: string | null): number | null {
+  if (!date) return null;
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: APP_TZ });
+  return Math.round((Date.parse(date) - Date.parse(today)) / 86400000);
+}

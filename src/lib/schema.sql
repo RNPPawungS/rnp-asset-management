@@ -86,3 +86,15 @@ CREATE TABLE IF NOT EXISTS activities (
 );
 CREATE INDEX IF NOT EXISTS idx_act_asset ON activities(asset_id);
 CREATE INDEX IF NOT EXISTS idx_assets_status ON assets(status);
+-- ค่าบริการ (recurring services): bills that come back on a due date, e.g. internet, software licences.
+CREATE TABLE IF NOT EXISTS recurring_services (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  description TEXT NOT NULL, -- รายละเอียด
+  vendor TEXT, -- ผู้ให้บริการ
+  due_date TEXT, -- กำหนดชำระ (YYYY-MM-DD)
+  ref_file TEXT, -- เอกสารอ้างอิง: stored file name in the uploads folder
+  ref_file_name TEXT, -- the file's original name, shown to users
+  ref_url TEXT, -- เอกสารอ้างอิง: or a link (e.g. Google Drive)
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
