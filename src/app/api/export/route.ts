@@ -8,7 +8,7 @@ const esc = (v: unknown) => {
 
 export async function GET(req: Request) {
   const sp = new URL(req.url).searchParams;
-  let header = ["code", "rnp_code", "title", "description", "category", "location", "serial_number", "value", "purchase_date", "status", "holder_code", "holder", "custodian_code", "custodian", "tags"];
+  let header = ["code", "rnp_code", "title", "description", "category", "location", "serial_number", "value", "purchase_date", "status", "holder_code", "holder", "holder_position", "holder_department", "custodian_code", "custodian", "tags"];
   let rows: unknown[][] = [];
   if (sp.get("template")) {
     header = ["title", "description", "category", "location", "serial_number", "value", "purchase_date", "rnp_code", "holder_code"];
@@ -22,15 +22,15 @@ export async function GET(req: Request) {
     if (sp.get("tag")) { where.push("a.id IN (SELECT asset_id FROM asset_tags WHERE tag_id=?)"); params.push(Number(sp.get("tag"))); }
     if (sp.get("location")) { where.push("a.location_id=?"); params.push(Number(sp.get("location"))); }
     for (const term of (sp.get("q") ?? "").split(/\s+/).filter(Boolean)) {
-      const cols = ["a.title", "a.code", "a.rnp_code", "a.serial_number", "a.description", "c.name", "l.name", "m.name", "m.employee_code", "h.name", "h.employee_code"];
+      const cols = ["a.title", "a.code", "a.rnp_code", "a.serial_number", "a.description", "c.name", "l.name", "m.name", "m.employee_code", "h.name", "h.employee_code", "h.position", "hd.name"];
       where.push(`(${cols.map((c) => `${c} LIKE ?`).join(" OR ")})`);
       params.push(...cols.map(() => `%${term}%`));
     }
     rows = all<any>(
-      `SELECT a.code, a.rnp_code, a.title, a.description, c.name cat, l.name loc, a.serial_number, a.value, a.purchase_date, a.status, h.employee_code holder_code, h.name holder, m.employee_code custodian_code, m.name custodian,
+      `SELECT a.code, a.rnp_code, a.title, a.description, c.name cat, l.name loc, a.serial_number, a.value, a.purchase_date, a.status, h.employee_code holder_code, h.name holder, h.position holder_position, hd.name holder_department, m.employee_code custodian_code, m.name custodian,
          (SELECT GROUP_CONCAT(t.name, '; ') FROM asset_tags at JOIN tags t ON t.id=at.tag_id WHERE at.asset_id=a.id) tags
        FROM assets a LEFT JOIN categories c ON c.id=a.category_id LEFT JOIN locations l ON l.id=a.location_id
-       LEFT JOIN members m ON m.id=a.custodian_id LEFT JOIN members h ON h.id=a.holder_id
+       LEFT JOIN members m ON m.id=a.custodian_id LEFT JOIN members h ON h.id=a.holder_id LEFT JOIN departments hd ON hd.id=h.department_id
        ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY a.code`,
       ...params,
     ).map((r) => {

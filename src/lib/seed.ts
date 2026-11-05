@@ -3,13 +3,15 @@ import type Database from "better-sqlite3";
 export function seed(db: Database.Database) {
   const tx = db.transaction(() => {
     // Custodians (ผู้ดูแล) are the Administrators who sign in; everyone else is a holder only.
-    const m = db.prepare("INSERT INTO members (name, employee_code, email, department, role, phone, is_custodian) VALUES (?,?,?,?,?,?,?)");
-    m.run("ผู้ดูแลระบบ", "EMP-0001", "admin@example.org", "ฝ่ายไอที", "admin", null, 1);
-    m.run("สมชาย ใจดี", "EMP-0102", "somchai@example.org", "ฝ่ายไอที", "admin", "081-234-5678", 1);
-    m.run("สมหญิง รักงาน", "EMP-0215", "somying@example.org", "ฝ่ายการตลาด", "admin", "089-876-5432", 1);
-    m.run("วิชัย มั่นคง", "EMP-0307", "wichai@example.org", "ฝ่ายผลิตสื่อ", "staff", "086-111-2233", 0);
-    m.run("กมล ศรีสุข", "EMP-0412", "kamon@example.org", "ฝ่ายบัญชี", "member", "082-555-0101", 0);
-    m.run("ธนา พูนผล", "EMP-0418", "thana@example.org", "ฝ่ายขาย", "member", "083-555-0202", 0);
+    const d = db.prepare("INSERT INTO departments (name) VALUES (?)");
+    const dept = Object.fromEntries(["ฝ่ายไอที", "ฝ่ายการตลาด", "ฝ่ายผลิตสื่อ", "ฝ่ายบัญชี", "ฝ่ายขาย"].map((n) => [n, d.run(n).lastInsertRowid]));
+    const m = db.prepare("INSERT INTO members (name, employee_code, email, position, department_id, role, phone, is_custodian) VALUES (?,?,?,?,?,?,?,?)");
+    m.run("ผู้ดูแลระบบ", "EMP-0001", "admin@example.org", "ผู้ดูแลระบบ", dept["ฝ่ายไอที"], "admin", null, 1);
+    m.run("สมชาย ใจดี", "EMP-0102", "somchai@example.org", "IT Support", dept["ฝ่ายไอที"], "admin", "081-234-5678", 1);
+    m.run("สมหญิง รักงาน", "EMP-0215", "somying@example.org", "Marketing Manager", dept["ฝ่ายการตลาด"], "admin", "089-876-5432", 1);
+    m.run("วิชัย มั่นคง", "EMP-0307", "wichai@example.org", "Video Editor", dept["ฝ่ายผลิตสื่อ"], "staff", "086-111-2233", 0);
+    m.run("กมล ศรีสุข", "EMP-0412", "kamon@example.org", "Accountant", dept["ฝ่ายบัญชี"], "member", "082-555-0101", 0);
+    m.run("ธนา พูนผล", "EMP-0418", "thana@example.org", "Sales Executive", dept["ฝ่ายขาย"], "member", "083-555-0202", 0);
 
     const c = db.prepare("INSERT INTO categories (name, color) VALUES (?,?)");
     c.run("คอมพิวเตอร์", "#2563eb");

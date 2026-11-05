@@ -5,7 +5,7 @@ import { SESSION_COOKIE, verify } from "./session";
 import { canSignIn } from "./auth";
 import { LOCALE, type Lang } from "./i18n";
 
-export type Member = { id: number; name: string; email: string | null; department: string | null; role: string; is_custodian?: number };
+export type Member = { id: number; name: string; email: string | null; position: string | null; department_id?: number | null; role: string; is_custodian?: number };
 
 export const ASSET_STATUS: Record<string, { label: string; cls: string }> = {
   available: { label: "พร้อมใช้งาน", cls: "bg-emerald-100 text-emerald-800" },
@@ -90,4 +90,13 @@ export function str(fd: FormData, k: string) {
 export function num(fd: FormData, k: string): number | null {
   const v = str(fd, k);
   return v === "" ? null : Number(v);
+}
+
+/** Holders with their department name (แผนก) joined in as `department`. Add WHERE/ORDER BY using the `m.` alias. */
+export const MEMBERS_SQL = "SELECT m.*, d.name department FROM members m LEFT JOIN departments d ON d.id = m.department_id";
+
+/** "EMP-0102 · Name (Position · Department)" for holder pickers. */
+export function personLabel(m: { employee_code?: string | null; name: string; position?: string | null; department?: string | null }) {
+  const extra = [m.position, m.department].filter(Boolean).join(" · ");
+  return `${m.employee_code ? `${m.employee_code} · ` : ""}${m.name}${extra ? ` (${extra})` : ""}`;
 }

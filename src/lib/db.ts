@@ -40,6 +40,14 @@ function migrate(db: Database.Database) {
   add("assets", "rnp_code", "TEXT");
   add("assets", "holder_id", "INTEGER REFERENCES members(id) ON DELETE SET NULL");
   add("members", "employee_code", "TEXT");
+  // The old free-text "department" column always held job titles, so it becomes "position" (ตำแหน่ง)
+  // with its data kept. Department (แผนก) is now a master-data list linked by department_id.
+  const memberCols = (db.prepare("PRAGMA table_info(members)").all() as { name: string }[]).map((c) => c.name);
+  if (memberCols.includes("department") && !memberCols.includes("position")) {
+    try { db.exec("ALTER TABLE members RENAME COLUMN department TO position"); }
+    catch (e) { if (!/no such column|duplicate column/.test(String(e))) throw e; }
+  }
+  add("members", "department_id", "INTEGER REFERENCES departments(id) ON DELETE SET NULL");
 
   // One-time data changes, tracked by PRAGMA user_version so each runs once per database.
   const steps: ((db: Database.Database) => void)[] = [

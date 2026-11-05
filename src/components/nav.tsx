@@ -21,6 +21,7 @@ const groups: { title?: string; items: Item[] }[] = [
     items: [
       { href: "/members", label: "ผู้ถือครอง@@plural", icon: "👥" },
       { href: "/custodians", label: "รายชื่อผู้ดูแล", icon: "🛡️" },
+      { href: "/departments", label: "แผนก@@plural", icon: "🏢" },
       { href: "/categories", label: "หมวดหมู่@@plural", icon: "🗂️" },
       { href: "/tags", label: "แท็ก", icon: "🏷️" },
       { href: "/locations", label: "สถานที่@@plural", icon: "📍" },
