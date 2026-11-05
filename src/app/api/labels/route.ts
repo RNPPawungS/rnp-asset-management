@@ -1,9 +1,12 @@
 import { all } from "@/lib/db";
-import { baseUrl } from "@/lib/qr";
 
-// Label data for label-printer software (BarTender, NiceLabel, Brother P-touch, Excel mail merge...):
-// one row per asset with the text printed on the label and the URL its QR code must encode.
-const HEADER = ["label_code", "rnp_code", "code", "title", "serial_number", "category", "location", "holder_code", "holder", "qr_url"];
+// Label data for the label printer, in the organisation's label template (asset_list_v17.csv):
+//   Name,Asset ID,RNP Asset No,S/N
+const HEADER = ["Name", "Asset ID", "RNP Asset No", "S/N"];
+
+/** Assets moved from Shelf keep their Shelf ID (SAM-xxxx) in the description; it is the Asset ID on their labels. */
+const assetId = (a: { code: string; description?: string | null }) =>
+  /Shelf ID:\s*([A-Za-z]+-\d+)/i.exec(a.description ?? "")?.[1] ?? a.code;
 
 const esc = (v: unknown) => {
   const s = v == null ? "" : String(v);
@@ -15,24 +18,19 @@ const parseIds = (values: unknown[]) =>
 
 async function csv(ids: number[]) {
   const rows = all<any>(
-    `SELECT a.code, a.rnp_code, a.title, a.serial_number, c.name cat, l.name loc, h.employee_code holder_code, h.name holder
-     FROM assets a LEFT JOIN categories c ON c.id=a.category_id LEFT JOIN locations l ON l.id=a.location_id
-     LEFT JOIN members h ON h.id=a.holder_id
-     ${ids.length ? `WHERE a.id IN (${ids.map(() => "?").join(",")})` : ""} ORDER BY a.code`,
+    `SELECT a.code, a.rnp_code, a.title, a.serial_number, a.description FROM assets a
+     ${ids.length ? `WHERE a.id IN (${ids.map(() => "?").join(",")})` : ""} ORDER BY a.id DESC`,
     ...ids,
   );
-  const base = await baseUrl();
-  const body = rows.map((a) => [
-    a.rnp_code || a.code, a.rnp_code, a.code, a.title, a.serial_number, a.cat, a.loc, a.holder_code, a.holder,
-    `${base}/qr/${encodeURIComponent(a.code)}`,
-  ]);
+  // Same order as the asset list (newest first), like the template.
+  const body = rows.map((a) => [a.title, assetId(a), a.rnp_code, a.serial_number]);
   const d = new Date();
   const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
-  // UTF-8 BOM so Excel opens Thai text correctly.
-  return new Response("﻿" + [HEADER, ...body].map((r) => r.map(esc).join(",")).join("\r\n"), {
+  // UTF-8 BOM so Excel and label software read Thai names correctly; LF line ends like the template.
+  return new Response("\uFEFF" + [HEADER, ...body].map((r) => r.map(esc).join(",")).join("\n") + "\n", {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="asset-labels-${stamp}.csv"`,
+      "Content-Disposition": `attachment; filename="asset_list-${stamp}.csv"`,
       "Cache-Control": "no-store",
     },
   });
