@@ -5,6 +5,7 @@ import { getI18n } from "@/lib/i18n/server";
 import { AssetStatus, CategoryBadge, Flash, PageHeader, Thumb } from "@/components/ui";
 import { QuickFilter } from "@/components/quick-filter-client";
 import { ListTools } from "@/components/list-tools";
+import { ExportLabelsButton } from "@/components/export-labels-button";
 
 const LINK_FILTERS = ["status", "category", "location", "holder", "custodian", "tag"] as const;
 const FILTERS = ["q", ...LINK_FILTERS] as const;
@@ -81,7 +82,7 @@ export default async function Assets({ searchParams }: { searchParams: Promise<R
       <form id="labels" action="/labels" />
       <ListTools
         id="asset-list" className="card overflow-hidden" resetForm="asset-filter" emptyText={t("ไม่พบทรัพย์สินตามเงื่อนไข")}
-        extra={<button form="labels" className="btn-secondary btn-sm" title={t("เลือกรายการเพื่อพิมพ์ป้าย QR")}>🖨️ {t("พิมพ์ป้าย QR")}</button>}
+        extra={<><ExportLabelsButton list="asset-list" checkboxForm="labels" /><button form="labels" className="btn-secondary btn-sm" title={t("เลือกรายการเพื่อพิมพ์ป้าย QR")}>🖨️ {t("พิมพ์ป้าย QR")}</button></>}
       >
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-zinc-100">
