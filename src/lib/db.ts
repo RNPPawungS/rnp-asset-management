@@ -15,7 +15,9 @@ declare global {
 
 function open() {
   fs.mkdirSync(UPLOAD_DIR, { recursive: true });
-  const db = new Database(path.join(DATA_DIR, "assets.db"));
+  // Wait for another process (the running app, a backup) instead of failing straight away.
+  const db = new Database(path.join(DATA_DIR, "assets.db"), { timeout: 15000 });
+  db.pragma("busy_timeout = 15000");
   db.pragma("journal_mode = WAL");
   db.pragma("foreign_keys = ON");
   db.exec(fs.readFileSync(path.join(process.cwd(), "src/lib/schema.sql"), "utf8"));
@@ -89,16 +91,32 @@ function migrate(db: Database.Database) {
   }).immediate();
 }
 
-export const db: Database.Database = globalThis.__db ?? (globalThis.__db = open());
+/**
+ * Opens the database on first use, never when a module is imported. `next build` imports every
+ * route to collect page data, and its parallel workers used to race each other creating and
+ * migrating the database ("database is locked"). Nothing at build time needs the data.
+ */
+export function getDb(): Database.Database {
+  return globalThis.__db ?? (globalThis.__db = open());
+}
+
+/** Same as getDb(), usable as a plain object (`db.transaction(...)`); the file opens on first call. */
+export const db: Database.Database = new Proxy({} as Database.Database, {
+  get(_t, prop) {
+    const real = getDb();
+    const v = Reflect.get(real, prop, real);
+    return typeof v === "function" ? v.bind(real) : v;
+  },
+});
 
 export function all<T = any>(sql: string, ...params: unknown[]): T[] {
-  return db.prepare(sql).all(...params) as T[];
+  return getDb().prepare(sql).all(...params) as T[];
 }
 export function get<T = any>(sql: string, ...params: unknown[]): T | undefined {
-  return db.prepare(sql).get(...params) as T | undefined;
+  return getDb().prepare(sql).get(...params) as T | undefined;
 }
 export function run(sql: string, ...params: unknown[]) {
-  return db.prepare(sql).run(...params);
+  return getDb().prepare(sql).run(...params);
 }
 
 export function logActivity(a: {
