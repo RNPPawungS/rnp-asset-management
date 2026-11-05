@@ -3,6 +3,7 @@ import { canSignIn, devLoginEnabled, googleEnabled } from "@/lib/auth";
 import { devLogin } from "../actions";
 import { getI18n } from "@/lib/i18n/server";
 import { LangSwitch } from "@/components/i18n-client";
+import logo from "@/assets/rnp-logo.png";
 
 export default async function Login({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const sp = await searchParams;
@@ -15,7 +16,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<Re
       <div className="card relative w-full max-w-sm p-8">
         <LangSwitch className="absolute right-4 top-4" />
         <div className="mb-6 flex flex-col items-center text-center">
-          <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-orange-600 text-xl font-semibold text-white">R</span>
+          <img src={logo.src} alt="RNP Express" className="mb-4 h-16 w-auto" />
           <h1 className="text-xl font-semibold">RNP Asset Management</h1>
           <p className="mt-1 text-sm text-zinc-500">{t("เข้าสู่ระบบด้วยบัญชี Google ขององค์กร")}</p>
         </div>

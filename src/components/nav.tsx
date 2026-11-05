@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { LangSwitch, useI18n } from "./i18n-client";
+import logo from "@/assets/rnp-logo.png";
 
 type Item = { href: string; label: string; icon: string };
 
@@ -59,7 +60,10 @@ export function Nav({ userSwitcher }: { userSwitcher: React.ReactNode }) {
   return (
     <>
       <header className="no-print sticky top-0 z-20 flex items-center justify-between border-b border-zinc-200 bg-white px-4 py-3 lg:hidden">
-        <Link href="/" className="font-semibold">🗂️ RNP Assets</Link>
+        <Link href="/" className="flex items-center gap-2 font-semibold">
+          <img src={logo.src} alt="RNP Express" className="h-7 w-auto" />
+          <span className="text-sm text-zinc-600">Assets</span>
+        </Link>
         <div className="flex items-center gap-2">
           <LangSwitch />
           <button className="btn-secondary btn-sm" onClick={() => setOpen(!open)} aria-label={t("เมนู")}>☰</button>
@@ -67,9 +71,9 @@ export function Nav({ userSwitcher }: { userSwitcher: React.ReactNode }) {
       </header>
       {open && <div className="no-print border-b border-zinc-200 bg-white p-3 lg:hidden">{links}<div className="mt-3">{userSwitcher}</div></div>}
       <aside className="no-print fixed inset-y-0 left-0 hidden w-60 flex-col border-r border-zinc-200 bg-white p-4 lg:flex">
-        <Link href="/" className="mb-6 flex items-center gap-2 px-2 text-lg font-semibold text-zinc-900">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-600 text-white">R</span>
-          RNP Assets
+        <Link href="/" className="mb-6 block px-2">
+          <img src={logo.src} alt="RNP Express" className="h-12 w-auto" />
+          <div className="mt-1.5 text-xs font-medium uppercase tracking-wide text-zinc-500">Asset Management</div>
         </Link>
         {links}
         <div className="mt-auto border-t border-zinc-100 pt-4">
