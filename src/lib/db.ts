@@ -75,6 +75,11 @@ function migrate(db: Database.Database) {
     // v3: the system role follows the custodian list: custodians are Administrators, and an
     // Administrator who is not in the list becomes Staff.
     (d) => d.exec("UPDATE members SET role = CASE WHEN is_custodian = 1 THEN 'admin' WHEN role = 'admin' THEN 'staff' ELSE role END"),
+    // v4: a ค่าบริการ holds many reference documents; its single file and link move to service_docs.
+    (d) => d.exec(`
+      INSERT INTO service_docs (service_id, file, name) SELECT id, ref_file, ref_file_name FROM recurring_services WHERE ref_file IS NOT NULL;
+      INSERT INTO service_docs (service_id, url) SELECT id, ref_url FROM recurring_services WHERE ref_url IS NOT NULL;
+      UPDATE recurring_services SET ref_file = NULL, ref_file_name = NULL, ref_url = NULL;`),
   ];
   db.transaction(() => {
     const v = db.pragma("user_version", { simple: true }) as number;

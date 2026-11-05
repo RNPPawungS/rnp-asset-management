@@ -3,13 +3,15 @@ import { all } from "@/lib/db";
 import { getI18n } from "@/lib/i18n/server";
 import { Empty, Flash, PageHeader } from "@/components/ui";
 import { ListTools } from "@/components/list-tools";
-import { DueBadge, RefDoc } from "@/components/service-ui";
+import { DueBadge, RefDocs, type ServiceDoc } from "@/components/service-ui";
 
 export default async function Services({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const sp = await searchParams;
   const { t, fmtDate } = await getI18n();
   // Nearest due date first; items without one go last.
   const services = all<any>("SELECT * FROM recurring_services ORDER BY due_date IS NULL, due_date, id");
+  const docs = new Map<number, ServiceDoc[]>();
+  for (const d of all<ServiceDoc>("SELECT * FROM service_docs ORDER BY id")) docs.set(d.service_id, [...(docs.get(d.service_id) ?? []), d]);
   return (
     <>
       <PageHeader
@@ -41,7 +43,7 @@ export default async function Services({ searchParams }: { searchParams: Promise
                     <div>{fmtDate(s.due_date)}</div>
                     <DueBadge date={s.due_date} />
                   </td>
-                  <td className="td text-sm"><RefDoc s={s} compact /></td>
+                  <td className="td text-sm"><RefDocs docs={docs.get(s.id) ?? []} compact /></td>
                   <td className="td text-right"><Link href={`/services/${s.id}/edit`} className="btn-secondary btn-sm">{t("แก้ไข")}</Link></td>
                 </tr>
               ))}

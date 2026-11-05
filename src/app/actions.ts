@@ -664,26 +664,43 @@ export async function removeCustodian(fd: FormData) {
 
 /* ---------------- recurring services (ค่าบริการ) ---------------- */
 
-async function saveDocument(fd: FormData, back: string): Promise<{ file: string; name: string } | null> {
-  const f = fd.get("ref_file");
-  if (!(f instanceof File) || f.size === 0) return null;
-  const ext = path.extname(f.name).toLowerCase();
-  if (!DOC_EXTS.includes(ext)) fail(back, "รองรับเฉพาะไฟล์ PDF รูปภาพ Word หรือ Excel");
-  const file = crypto.randomUUID() + ext;
-  fs.writeFileSync(path.join(UPLOAD_DIR, file), Buffer.from(await f.arrayBuffer()));
-  return { file, name: path.basename(f.name) };
+/** Saves every file picked in the `ref_file` input(s); all are checked before any is written. */
+async function saveDocuments(fd: FormData, back: string): Promise<{ file: string; name: string }[]> {
+  const files = fd.getAll("ref_file").filter((f): f is File => f instanceof File && f.size > 0);
+  if (files.some((f) => !DOC_EXTS.includes(path.extname(f.name).toLowerCase()))) fail(back, "รองรับเฉพาะไฟล์ PDF รูปภาพ Word หรือ Excel");
+  const out: { file: string; name: string }[] = [];
+  for (const f of files) {
+    const file = crypto.randomUUID() + path.extname(f.name).toLowerCase();
+    fs.writeFileSync(path.join(UPLOAD_DIR, file), Buffer.from(await f.arrayBuffer()));
+    out.push({ file, name: path.basename(f.name) });
+  }
+  return out;
 }
 
-/** Deletes a replaced or removed reference file from the uploads folder. */
+/** Links typed into the `ref_url` field(s), blanks dropped. */
+function refUrls(fd: FormData, back: string) {
+  const urls = fd.getAll("ref_url").map((v) => (typeof v === "string" ? v.trim() : "")).filter(Boolean);
+  if (urls.some((u) => !/^https?:\/\//i.test(u))) fail(back, "ลิงก์เอกสารต้องขึ้นต้นด้วย http:// หรือ https://");
+  return urls;
+}
+
+/** Deletes a removed reference file from the uploads folder. */
 function dropFile(file?: string | null) {
   if (!file) return;
   try { fs.unlinkSync(path.join(UPLOAD_DIR, path.basename(file))); } catch {}
 }
 
-function refUrl(fd: FormData, back: string) {
-  const url = str(fd, "ref_url");
-  if (url && !/^https?:\/\//i.test(url)) fail(back, "ลิงก์เอกสารต้องขึ้นต้นด้วย http:// หรือ https://");
-  return url;
+function addDocs(serviceId: number, files: { file: string; name: string }[], urls: string[]) {
+  for (const f of files) run("INSERT INTO service_docs (service_id, file, name) VALUES (?,?,?)", serviceId, f.file, f.name);
+  for (const u of urls) run("INSERT INTO service_docs (service_id, url) VALUES (?,?)", serviceId, u);
+}
+
+function removeDoc(serviceId: number, docId: number) {
+  const d = get<{ file: string | null }>("SELECT file FROM service_docs WHERE id = ? AND service_id = ?", docId, serviceId);
+  if (!d) return false;
+  run("DELETE FROM service_docs WHERE id = ?", docId);
+  dropFile(d.file);
+  return true;
 }
 
 export async function saveService(fd: FormData) {
@@ -695,56 +712,44 @@ export async function saveService(fd: FormData) {
   if (!description) fail(back, "กรุณาระบุรายละเอียด");
   const due = str(fd, "due_date");
   if (due && !/^\d{4}-\d\d-\d\d$/.test(due)) fail(back, "กำหนดชำระไม่ถูกต้อง");
-  const url = refUrl(fd, back);
-  const doc = await saveDocument(fd, back);
-  const keep = before && !fd.get("remove_ref_file");
-  if (before?.ref_file && (doc || !keep)) dropFile(before.ref_file);
-  const file = doc?.file ?? (keep ? before.ref_file : null);
-  const fileName = doc?.name ?? (keep ? before.ref_file_name : null);
-  const values = [description, str(fd, "vendor") || null, due || null, file, fileName, url || null];
-  let rowId = id;
+  const urls = refUrls(fd, back);
+  const files = await saveDocuments(fd, back);
+  const values = [description, str(fd, "vendor") || null, due || null];
+  let rowId = id!;
   if (before) {
-    run("UPDATE recurring_services SET description=?,vendor=?,due_date=?,ref_file=?,ref_file_name=?,ref_url=?,updated_at=datetime('now') WHERE id=?", ...values, id);
+    run("UPDATE recurring_services SET description=?,vendor=?,due_date=?,updated_at=datetime('now') WHERE id=?", ...values, id);
+    // Documents ticked with ✕ on the form.
+    for (const d of fd.getAll("remove_doc")) removeDoc(rowId, Number(d));
   } else {
-    rowId = Number(run("INSERT INTO recurring_services (description,vendor,due_date,ref_file,ref_file_name,ref_url) VALUES (?,?,?,?,?,?)", ...values).lastInsertRowid);
+    rowId = Number(run("INSERT INTO recurring_services (description,vendor,due_date) VALUES (?,?,?)", ...values).lastInsertRowid);
   }
+  addDocs(rowId, files, urls);
   done(`/services/${rowId}`, before ? "บันทึกการแก้ไขแล้ว" : "บันทึกค่าบริการแล้ว");
 }
 
-/** Upload a reference file and/or set its link straight from the view page. */
+/** Add reference files and/or a link straight from the view page. */
 export async function uploadServiceDoc(fd: FormData) {
   const id = Number(fd.get("id"));
-  const s = get<any>("SELECT * FROM recurring_services WHERE id = ?", id);
-  if (!s) fail("/services", "ไม่พบรายการค่าบริการ");
+  if (!get("SELECT 1 FROM recurring_services WHERE id = ?", id)) fail("/services", "ไม่พบรายการค่าบริการ");
   const back = `/services/${id}`;
-  const url = refUrl(fd, back);
-  const doc = await saveDocument(fd, back);
-  if (!doc && !url) fail(back, "กรุณาเลือกไฟล์หรือใส่ลิงก์");
-  if (doc) {
-    dropFile(s.ref_file);
-    run("UPDATE recurring_services SET ref_file=?, ref_file_name=?, updated_at=datetime('now') WHERE id=?", doc.file, doc.name, id);
-  }
-  if (url) run("UPDATE recurring_services SET ref_url=?, updated_at=datetime('now') WHERE id=?", url, id);
-  done(back, "อัปโหลดเอกสารอ้างอิงแล้ว");
+  const urls = refUrls(fd, back);
+  const files = await saveDocuments(fd, back);
+  if (!files.length && !urls.length) fail(back, "กรุณาเลือกไฟล์หรือใส่ลิงก์");
+  addDocs(id, files, urls);
+  run("UPDATE recurring_services SET updated_at=datetime('now') WHERE id=?", id);
+  done(back, `เพิ่มเอกสารอ้างอิง ${files.length + urls.length} รายการแล้ว`);
 }
 
-/** The ✕ next to a reference document: removes the file or the link. */
+/** The ✕ next to one reference document. */
 export async function removeServiceDoc(fd: FormData) {
   const id = Number(fd.get("id"));
-  const s = get<any>("SELECT * FROM recurring_services WHERE id = ?", id);
-  if (!s) fail("/services", "ไม่พบรายการค่าบริการ");
-  if (str(fd, "what") === "url") {
-    run("UPDATE recurring_services SET ref_url=NULL, updated_at=datetime('now') WHERE id=?", id);
-  } else {
-    dropFile(s.ref_file);
-    run("UPDATE recurring_services SET ref_file=NULL, ref_file_name=NULL, updated_at=datetime('now') WHERE id=?", id);
-  }
+  if (removeDoc(id, Number(fd.get("doc_id")))) run("UPDATE recurring_services SET updated_at=datetime('now') WHERE id=?", id);
   done(`/services/${id}`, "ลบเอกสารอ้างอิงแล้ว");
 }
 
 export async function deleteService(fd: FormData) {
   const id = Number(fd.get("id"));
-  dropFile(get<any>("SELECT ref_file FROM recurring_services WHERE id = ?", id)?.ref_file);
+  for (const d of all<{ file: string | null }>("SELECT file FROM service_docs WHERE service_id = ?", id)) dropFile(d.file);
   run("DELETE FROM recurring_services WHERE id = ?", id);
   done("/services", "ลบรายการค่าบริการแล้ว");
 }

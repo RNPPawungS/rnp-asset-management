@@ -92,9 +92,19 @@ CREATE TABLE IF NOT EXISTS recurring_services (
   description TEXT NOT NULL, -- รายละเอียด
   vendor TEXT, -- ผู้ให้บริการ
   due_date TEXT, -- กำหนดชำระ (YYYY-MM-DD)
-  ref_file TEXT, -- เอกสารอ้างอิง: stored file name in the uploads folder
-  ref_file_name TEXT, -- the file's original name, shown to users
-  ref_url TEXT, -- เอกสารอ้างอิง: or a link (e.g. Google Drive)
+  ref_file TEXT, -- legacy single document, moved to service_docs by migration v4
+  ref_file_name TEXT, -- legacy
+  ref_url TEXT, -- legacy
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+-- เอกสารอ้างอิง of a ค่าบริการ: any number of uploaded files and links, each removable on its own.
+CREATE TABLE IF NOT EXISTS service_docs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  service_id INTEGER NOT NULL REFERENCES recurring_services(id) ON DELETE CASCADE,
+  file TEXT, -- stored file name in the uploads folder (a file document)
+  name TEXT, -- the file's original name, shown to users
+  url TEXT, -- a link document (e.g. Google Drive)
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_service_docs ON service_docs(service_id);
