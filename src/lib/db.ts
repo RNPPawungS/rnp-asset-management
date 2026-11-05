@@ -5,6 +5,8 @@ import { seed } from "./seed";
 
 export const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), "data");
 export const UPLOAD_DIR = path.join(DATA_DIR, "uploads");
+/** The only account kept in the custodian list (ผู้ดูแล / administrator) by the v2 data change. */
+export const CUSTODIAN_EMAIL = "it@rnpexpress.co.th";
 
 declare global {
   // eslint-disable-next-line no-var
@@ -43,6 +45,25 @@ function migrate(db: Database.Database) {
   const steps: ((db: Database.Database) => void)[] = [
     // v1: every holder with the general "member" role becomes staff and joins the custodian list.
     (d) => d.exec("UPDATE members SET role = 'staff', is_custodian = 1 WHERE role = 'member'"),
+    // v2: the custodian list (ผู้ดูแล = administrators) holds only the IT account. Employees leave it
+    // and stay as holders. Assets an employee was looking after keep that person as their holder
+    // (when none is set yet) and go back to "available". Booking loans (checked_out) are untouched.
+    (d) => {
+      const isIt = (col: string) => `lower(trim(COALESCE(${col}, ''))) = '${CUSTODIAN_EMAIL}'`;
+      const assets = d.prepare(
+        `SELECT a.id, a.custodian_id, m.name FROM assets a JOIN members m ON m.id = a.custodian_id
+         WHERE a.status = 'in_custody' AND NOT ${isIt("m.email")}`,
+      ).all() as { id: number; custodian_id: number; name: string }[];
+      const release = d.prepare(
+        "UPDATE assets SET holder_id = COALESCE(holder_id, ?), custodian_id = NULL, status = 'available', updated_at = datetime('now') WHERE id = ?",
+      );
+      const log = d.prepare("INSERT INTO activities (asset_id, type, message) VALUES (?, 'custody', ?)");
+      for (const a of assets) {
+        release.run(a.custodian_id, a.id);
+        log.run(a.id, `รับคืนจาก ${a.name} (ปรับรายชื่อผู้ดูแลให้เหลือเฉพาะผู้ดูแลระบบ)`);
+      }
+      d.exec(`UPDATE members SET is_custodian = CASE WHEN ${isIt("email")} THEN 1 ELSE 0 END`);
+    },
   ];
   db.transaction(() => {
     const v = db.pragma("user_version", { simple: true }) as number;

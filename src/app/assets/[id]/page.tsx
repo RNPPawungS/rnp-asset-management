@@ -6,7 +6,7 @@ import { bookingDisplayStatus } from "@/lib/util";
 import { getI18n } from "@/lib/i18n/server";
 import { assetQr } from "@/lib/qr";
 import { AssetStatus, BookingStatus, CategoryBadge, Flash, Thumb } from "@/components/ui";
-import { addNote, assignCustody, deleteAsset, releaseCustody } from "../../actions";
+import { addNote, assignCustody, deleteAsset, releaseCustody, setHolder } from "../../actions";
 
 const ICON: Record<string, string> = {
   note: "📝", created: "✨", updated: "✏️", custody: "🙋", release: "↩️", checkout: "📤", checkin: "📥", location: "📍", booking: "📅",
@@ -25,6 +25,9 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
   if (!a) notFound();
   const tags = all<any>("SELECT t.* FROM tags t JOIN asset_tags at ON at.tag_id=t.id WHERE at.asset_id=?", a.id);
   const custodians = all<any>("SELECT * FROM members WHERE is_custodian = 1 ORDER BY name");
+  // Holders: everyone in the holder list, whatever their system role.
+  const holders = all<any>("SELECT * FROM members ORDER BY name");
+  const person = (m: any) => `${m.employee_code ? `${m.employee_code} · ` : ""}${m.name}${m.department ? ` (${m.department})` : ""}`;
   const activity = all<any>(
     "SELECT ac.*, m.name actor FROM activities ac LEFT JOIN members m ON m.id=ac.actor_id WHERE ac.asset_id=? ORDER BY ac.id DESC",
     a.id,
@@ -111,13 +114,26 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
 
         <div className="space-y-6">
           <div className="card p-5">
+            <h2 className="mb-3 font-semibold">{t("ผู้ถือครอง")}</h2>
+            <form action={setHolder} className="space-y-2">
+              <input type="hidden" name="asset_id" value={a.id} />
+              <select name="holder_id" className="input" defaultValue={a.holder_id ?? ""}>
+                <option value="">{t("— ไม่ระบุ —")}</option>
+                {holders.map((m) => <option key={m.id} value={m.id}>{person(m)}</option>)}
+              </select>
+              <button className="btn-primary w-full">{t("บันทึกผู้ถือครอง")}</button>
+              <Link href="/members" className="block text-center text-xs text-zinc-500 hover:underline">{t("จัดการรายชื่อผู้ถือครอง")}</Link>
+            </form>
+          </div>
+
+          <div className="card p-5">
             <h2 className="mb-3 font-semibold">{t("ผู้ดูแล (Custody)")}</h2>
             {a.status === "available" && (
               <form action={assignCustody} className="space-y-2">
                 <input type="hidden" name="asset_id" value={a.id} />
                 <select name="member_id" className="input" required defaultValue="">
                   <option value="" disabled>{t("เลือกจากรายชื่อผู้ดูแล")}</option>
-                  {custodians.map((m) => <option key={m.id} value={m.id}>{m.employee_code ? `${m.employee_code} · ` : ""}{m.name}{m.department ? ` (${m.department})` : ""}</option>)}
+                  {custodians.map((m) => <option key={m.id} value={m.id}>{person(m)}</option>)}
                 </select>
                 <button className="btn-primary w-full">{t("มอบหมายให้ดูแล")}</button>
                 <Link href="/custodians" className="block text-center text-xs text-zinc-500 hover:underline">{t("จัดการรายชื่อผู้ดูแล")}</Link>

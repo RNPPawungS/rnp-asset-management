@@ -1,4 +1,4 @@
-import { get, run } from "./db";
+import { CUSTODIAN_EMAIL, get, run } from "./db";
 import type { Member } from "./util";
 
 export const GOOGLE = {
@@ -52,5 +52,7 @@ export function resolveMember(email: string, name: string): { member?: Member; e
     run("UPDATE members SET role='admin' WHERE id=?", m.id);
     m.role = "admin";
   }
+  // The IT account is the administrator (ผู้ดูแล) and always stays in the custodian list.
+  if (email === CUSTODIAN_EMAIL) run("UPDATE members SET is_custodian = 1 WHERE id = ? AND is_custodian = 0", m.id);
   return { member: m };
 }

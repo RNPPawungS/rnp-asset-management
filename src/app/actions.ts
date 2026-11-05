@@ -533,7 +533,8 @@ export async function importMembers(fd: FormData) {
           name, department, phone, email, ex.id);
         return result.push({ ...row, status: "updated" });
       }
-      run("INSERT INTO members (name, employee_code, department, phone, email, role, is_custodian) VALUES (?,?,?,?,?, 'staff', 1)",
+      // Imported employees are holders only; the custodian list is for administrators.
+      run("INSERT INTO members (name, employee_code, department, phone, email, role, is_custodian) VALUES (?,?,?,?,?, 'staff', 0)",
         name, code || null, department || null, phone || null, email || null);
       result.push({ ...row, status: "added" });
     } catch (e) {
@@ -569,6 +570,21 @@ export async function deleteMember(fd: FormData) {
     run("DELETE FROM members WHERE id=?", id);
   })();
   done("/members", `ลบ ${name} ออกจากรายชื่อผู้ถือครองแล้ว`);
+}
+
+/** Sets (or clears) an asset's holder from the asset page. Anyone in the holder list may be picked, whatever their role. */
+export async function setHolder(fd: FormData) {
+  const me = await currentUser();
+  const id = Number(fd.get("asset_id"));
+  const back = `/assets/${id}`;
+  const a = get<any>("SELECT * FROM assets WHERE id = ?", id);
+  if (!a) fail(back, "ไม่พบทรัพย์สิน");
+  const holderId = num(fd, "holder_id");
+  if (holderId && !get("SELECT 1 FROM members WHERE id = ?", holderId)) fail(back, "ไม่พบผู้ถือครองที่เลือก");
+  if (a.holder_id === holderId) done(back, "บันทึกแล้ว");
+  run("UPDATE assets SET holder_id=?, updated_at=datetime('now') WHERE id=?", holderId, id);
+  logActivity({ assetId: id, actorId: me.id, type: "custody", message: holderId ? `เปลี่ยนผู้ถือครองเป็น ${memberName(holderId)}` : `ยกเลิกผู้ถือครอง (เดิม ${memberName(a.holder_id)})` });
+  done(back, "บันทึกผู้ถือครองแล้ว");
 }
 
 /* ---------------- custodian list ---------------- */
