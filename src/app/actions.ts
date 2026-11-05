@@ -714,14 +714,16 @@ export async function saveService(fd: FormData) {
   if (due && !/^\d{4}-\d\d-\d\d$/.test(due)) fail(back, "กำหนดชำระไม่ถูกต้อง");
   const urls = refUrls(fd, back);
   const files = await saveDocuments(fd, back);
-  const values = [description, str(fd, "vendor") || null, due || null];
+  const cost = str(fd, "latest_cost").replace(/,/g, "");
+  if (cost && !(Number(cost) >= 0)) fail(back, "ค่าบริการล่าสุดต้องเป็นตัวเลข");
+  const values = [description, str(fd, "vendor") || null, cost ? Number(cost) : null, due || null];
   let rowId = id!;
   if (before) {
-    run("UPDATE recurring_services SET description=?,vendor=?,due_date=?,updated_at=datetime('now') WHERE id=?", ...values, id);
+    run("UPDATE recurring_services SET description=?,vendor=?,latest_cost=?,due_date=?,updated_at=datetime('now') WHERE id=?", ...values, id);
     // Documents ticked with ✕ on the form.
     for (const d of fd.getAll("remove_doc")) removeDoc(rowId, Number(d));
   } else {
-    rowId = Number(run("INSERT INTO recurring_services (description,vendor,due_date) VALUES (?,?,?)", ...values).lastInsertRowid);
+    rowId = Number(run("INSERT INTO recurring_services (description,vendor,latest_cost,due_date) VALUES (?,?,?,?)", ...values).lastInsertRowid);
   }
   addDocs(rowId, files, urls);
   done(`/services/${rowId}`, before ? "บันทึกการแก้ไขแล้ว" : "บันทึกค่าบริการแล้ว");

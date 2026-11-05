@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { fmtDate, fmtDateTime, fmtMoney } from "@/lib/util";
+import { fmtCost, fmtDate, fmtDateTime, fmtMoney } from "@/lib/util";
 import { LANG_COOKIE, makeT, toLang, type Lang } from "./index";
 
 export async function getLang(): Promise<Lang> {
@@ -15,5 +15,6 @@ export async function getI18n() {
     fmtDate: (s?: string | null) => fmtDate(s, lang),
     fmtDateTime: (s?: string | null) => fmtDateTime(s, lang),
     fmtMoney: (n?: number | null) => fmtMoney(n, lang),
+    fmtCost: (n?: number | null) => fmtCost(n, lang),
   };
 }

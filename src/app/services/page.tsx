@@ -7,7 +7,7 @@ import { DueBadge, RefDocs, type ServiceDoc } from "@/components/service-ui";
 
 export default async function Services({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const sp = await searchParams;
-  const { t, fmtDate } = await getI18n();
+  const { t, fmtDate, fmtCost } = await getI18n();
   // Nearest due date first; items without one go last.
   const services = all<any>("SELECT * FROM recurring_services ORDER BY due_date IS NULL, due_date, id");
   const docs = new Map<number, ServiceDoc[]>();
@@ -27,6 +27,7 @@ export default async function Services({ searchParams }: { searchParams: Promise
               <tr>
                 <th className="th">{t("รายละเอียด@@service")}</th>
                 <th className="th">{t("ผู้ให้บริการ")}</th>
+                <th className="th text-right">{t("ค่าบริการล่าสุด")}</th>
                 <th className="th">{t("กำหนดชำระ")}</th>
                 <th className="th" data-nofilter="">{t("เอกสารอ้างอิง")}</th>
                 <th className="th" data-nofilter=""></th>
@@ -39,6 +40,7 @@ export default async function Services({ searchParams }: { searchParams: Promise
                     <Link href={`/services/${s.id}`} className="font-medium text-zinc-900 hover:underline">{s.description}</Link>
                   </td>
                   <td className="td">{s.vendor ?? "-"}</td>
+                  <td className="td whitespace-nowrap text-right tabular-nums" data-s={s.latest_cost == null ? "" : String(s.latest_cost).padStart(15, "0")}>{fmtCost(s.latest_cost)}</td>
                   <td className="td whitespace-nowrap" data-s={s.due_date ?? "9999"} data-v={fmtDate(s.due_date)}>
                     <div>{fmtDate(s.due_date)}</div>
                     <DueBadge date={s.due_date} />
