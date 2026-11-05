@@ -2,11 +2,12 @@ import type Database from "better-sqlite3";
 
 export function seed(db: Database.Database) {
   const tx = db.transaction(() => {
+    // Custodians (ผู้ดูแล) are the Administrators who sign in; everyone else is a holder only.
     const m = db.prepare("INSERT INTO members (name, employee_code, email, department, role, phone, is_custodian) VALUES (?,?,?,?,?,?,?)");
-    m.run("ผู้ดูแลระบบ", "EMP-0001", "admin@example.org", "ฝ่ายไอที", "admin", null, 0);
-    m.run("สมชาย ใจดี", "EMP-0102", "somchai@example.org", "ฝ่ายไอที", "staff", "081-234-5678", 1);
-    m.run("สมหญิง รักงาน", "EMP-0215", "somying@example.org", "ฝ่ายการตลาด", "member", "089-876-5432", 1);
-    m.run("วิชัย มั่นคง", "EMP-0307", "wichai@example.org", "ฝ่ายผลิตสื่อ", "member", "086-111-2233", 1);
+    m.run("ผู้ดูแลระบบ", "EMP-0001", "admin@example.org", "ฝ่ายไอที", "admin", null, 1);
+    m.run("สมชาย ใจดี", "EMP-0102", "somchai@example.org", "ฝ่ายไอที", "admin", "081-234-5678", 1);
+    m.run("สมหญิง รักงาน", "EMP-0215", "somying@example.org", "ฝ่ายการตลาด", "admin", "089-876-5432", 1);
+    m.run("วิชัย มั่นคง", "EMP-0307", "wichai@example.org", "ฝ่ายผลิตสื่อ", "staff", "086-111-2233", 0);
     m.run("กมล ศรีสุข", "EMP-0412", "kamon@example.org", "ฝ่ายบัญชี", "member", "082-555-0101", 0);
     m.run("ธนา พูนผล", "EMP-0418", "thana@example.org", "ฝ่ายขาย", "member", "083-555-0202", 0);
 
