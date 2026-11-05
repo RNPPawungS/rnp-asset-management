@@ -48,8 +48,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           {bare ? children : (
             <>
               {sidebar}
-              <main className="lg:pl-60">
-                <div className="mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">{children}</div>
+              <main className="min-w-0 lg:pl-60">
+                <div className="w-full min-w-0 p-4 sm:p-6 lg:p-8 2xl:px-10">{children}</div>
               </main>
             </>
           )}

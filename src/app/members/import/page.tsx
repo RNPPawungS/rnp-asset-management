@@ -14,14 +14,14 @@ export default async function ImportMembers({ searchParams }: { searchParams: Pr
         <div className="space-y-3 rounded-lg bg-zinc-50 p-4 text-sm text-zinc-600">
           <div>
             <div className="font-medium text-zinc-800">{t("แบบที่ 1: ไฟล์ส่งออกจาก NRMS")}</div>
-            <code className="mt-1 block rounded bg-white p-2 text-xs">Id,Name,Custodies<br />"cmsh…","24030|BusinessDevelopmentMgr|Thatsanee Sangsud","0"</code>
+            <code className="mt-1 block break-all rounded bg-white p-2 text-xs">Id,Name,Custodies<br />"cmsh…","24030|BusinessDevelopmentMgr|Thatsanee Sangsud","0"</code>
             <span className="mt-1 block text-xs">
               {t("คอลัมน์ Name แยกด้วย | เป็น รหัสพนักงาน | ตำแหน่ง | ชื่อ-นามสกุล (ถ้ามีมากกว่า 3 ส่วน ส่วนกลางทั้งหมดจะรวมเป็นตำแหน่ง) ส่วนคอลัมน์ Id และ Custodies ไม่ถูกนำเข้า")}
             </span>
           </div>
           <div>
             <div className="font-medium text-zinc-800">{t("แบบที่ 2: คอลัมน์ทั่วไป")}</div>
-            <code className="mt-1 block rounded bg-white p-2 text-xs">employee_code,name,position,phone,email,department</code>
+            <code className="mt-1 block break-all rounded bg-white p-2 text-xs">employee_code,name,position,phone,email,department</code>
             <span className="mt-1 block text-xs">{t("คอลัมน์ department ใส่ชื่อแผนก ถ้ายังไม่มีในข้อมูลหลักจะเพิ่มแผนกใหม่ให้อัตโนมัติ")}</span>
           </div>
         </div>
