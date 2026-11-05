@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 
 export type ImportRowStatus = "added" | "updated" | "skipped" | "failed";
-export type ImportRow = { line: number; code: string; name: string; department: string; status: ImportRowStatus; reason?: string };
+export type ImportRow = { line: number; code: string; name: string; position: string; department: string; status: ImportRowStatus; reason?: string };
 export type ImportResult = { id: string; at: string; file: string; rows: ImportRow[] };
 
 /**

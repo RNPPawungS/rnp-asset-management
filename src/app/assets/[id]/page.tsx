@@ -2,7 +2,7 @@ import { ConfirmButton } from "@/components/confirm-button";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { all, get } from "@/lib/db";
-import { bookingDisplayStatus } from "@/lib/util";
+import { bookingDisplayStatus, MEMBERS_SQL, personLabel } from "@/lib/util";
 import { getI18n } from "@/lib/i18n/server";
 import { assetQr } from "@/lib/qr";
 import { AssetStatus, BookingStatus, CategoryBadge, Flash, Thumb } from "@/components/ui";
@@ -24,10 +24,10 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
   );
   if (!a) notFound();
   const tags = all<any>("SELECT t.* FROM tags t JOIN asset_tags at ON at.tag_id=t.id WHERE at.asset_id=?", a.id);
-  const custodians = all<any>("SELECT * FROM members WHERE is_custodian = 1 ORDER BY name");
+  const custodians = all<any>(`${MEMBERS_SQL} WHERE m.is_custodian = 1 ORDER BY m.name`);
   // Holders: everyone in the holder list, whatever their system role.
-  const holders = all<any>("SELECT * FROM members ORDER BY name");
-  const person = (m: any) => `${m.employee_code ? `${m.employee_code} · ` : ""}${m.name}${m.department ? ` (${m.department})` : ""}`;
+  const holders = all<any>(`${MEMBERS_SQL} ORDER BY m.name`);
+  const person = personLabel;
   const activity = all<any>(
     "SELECT ac.*, m.name actor FROM activities ac LEFT JOIN members m ON m.id=ac.actor_id WHERE ac.asset_id=? ORDER BY ac.id DESC",
     a.id,

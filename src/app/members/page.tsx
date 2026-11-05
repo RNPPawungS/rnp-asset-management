@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { ListTools } from "@/components/list-tools";
-import { all } from "@/lib/db";
+import { all, get } from "@/lib/db";
 import { ROLES } from "@/lib/util";
+import { DepartmentSelect } from "@/components/department-select";
 import { Field, Flash, PageHeader } from "@/components/ui";
 import { MasterNote } from "@/components/master-note";
 import { deleteMember, saveMember } from "../actions";
@@ -13,10 +14,14 @@ export default async function Holders({ searchParams }: { searchParams: Promise<
   const sp = await searchParams;
   const { t } = await getI18n();
   const me = await currentUser();
+  // ?department= comes from the department list; it narrows the holders to that department.
+  const dept = sp.department ? get<{ id: number; name: string }>("SELECT * FROM departments WHERE id = ?", Number(sp.department)) : undefined;
   const members = all<any>(
-    `SELECT m.*, (SELECT COUNT(*) FROM assets WHERE holder_id=m.id) held,
+    `SELECT m.*, d.name department, (SELECT COUNT(*) FROM assets WHERE holder_id=m.id) held,
        (SELECT COUNT(*) FROM assets WHERE custodian_id=m.id) cared
-     FROM members m ORDER BY m.name`,
+     FROM members m LEFT JOIN departments d ON d.id = m.department_id
+     ${dept ? "WHERE m.department_id = ?" : ""} ORDER BY m.name`,
+    ...(dept ? [dept.id] : []),
   );
   return (
     <>
@@ -30,12 +35,18 @@ export default async function Holders({ searchParams }: { searchParams: Promise<
       />
       <Flash sp={sp} />
       <MasterNote />
+      {dept && (
+        <div className="mb-4 flex flex-wrap items-center gap-2 text-sm text-zinc-600">
+          <span className="rounded-full border border-orange-200 bg-orange-50 px-2.5 py-0.5 text-orange-800">{t("แผนก")}: {dept.name}</span>
+          <Link href="/members" className="text-xs hover:underline">{t("แสดงทุกแผนก")}</Link>
+        </div>
+      )}
       <div className="grid gap-6 lg:grid-cols-3">
         <ListTools id="member-list" className="card h-fit overflow-hidden lg:col-span-2">
           <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-zinc-100">
             <thead className="bg-zinc-50">
-              <tr><th className="th">{t("รหัสพนักงาน")}</th><th className="th">{t("ชื่อ")}</th><th className="th">{t("แผนก")}</th><th className="th text-right">{t("ถือครอง")}</th><th className="th text-right">{t("ดูแล / ยืม")}</th><th className="th w-20"></th></tr>
+              <tr><th className="th">{t("รหัสพนักงาน")}</th><th className="th">{t("ชื่อ")}</th><th className="th">{t("ตำแหน่ง")}</th><th className="th">{t("แผนก")}</th><th className="th text-right">{t("ถือครอง")}</th><th className="th text-right">{t("ดูแล / ยืม")}</th><th className="th w-20"></th></tr>
             </thead>
             <tbody className="divide-y divide-zinc-100">
               {members.map((m) => (
@@ -46,6 +57,7 @@ export default async function Holders({ searchParams }: { searchParams: Promise<
                     {m.is_custodian ? <span className="ml-2 rounded-full bg-sky-100 px-2 py-0.5 text-xs text-sky-800">{t("ผู้ดูแล")}</span> : null}
                     <div className="text-xs text-zinc-500">{t(ROLES[m.role])}{m.email ? ` · ${m.email}` : ""}</div>
                   </td>
+                  <td className="td">{m.position || "-"}</td>
                   <td className="td">{m.department || "-"}</td>
                   <td className="td text-right"><Link href={`/assets?holder=${m.id}`} className="hover:underline">{m.held}</Link></td>
                   <td className="td text-right"><Link href={`/assets?custodian=${m.id}`} className="hover:underline">{m.cared}</Link></td>
@@ -67,7 +79,8 @@ export default async function Holders({ searchParams }: { searchParams: Promise<
           <h2 className="font-semibold">{t("เพิ่มผู้ถือครอง")}</h2>
           <Field label={t("รหัสพนักงาน")}><input name="employee_code" className="input font-mono" placeholder={t("เช่น EMP-0500")} /></Field>
           <Field label={t("ชื่อ-นามสกุล *")}><input name="name" required className="input" /></Field>
-          <Field label={t("แผนก")}><input name="department" className="input" /></Field>
+          <Field label={t("ตำแหน่ง")}><input name="position" className="input" /></Field>
+          <Field label={t("แผนก")}><DepartmentSelect defaultValue={dept?.id} /></Field>
           <Field label={t("เบอร์โทร")}><input name="phone" className="input" /></Field>
           <Field label={t("อีเมล")} hint={t("อีเมล Google ขององค์กร ใช้สำหรับเข้าสู่ระบบ")}><input name="email" type="email" className="input" /></Field>
           <Field label={t("บทบาทในระบบ")}>

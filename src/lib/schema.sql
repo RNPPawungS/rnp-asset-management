@@ -3,11 +3,16 @@ CREATE TABLE IF NOT EXISTS members (
   name TEXT NOT NULL,
   employee_code TEXT, -- รหัสพนักงาน
   email TEXT,
-  department TEXT,
+  position TEXT, -- ตำแหน่ง (job title)
+  department_id INTEGER REFERENCES departments(id) ON DELETE SET NULL, -- แผนก (master data)
   role TEXT NOT NULL DEFAULT 'member', -- admin | staff | member
   phone TEXT,
   is_custodian INTEGER NOT NULL DEFAULT 0, -- listed in the custodian list (ผู้ดูแล)
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS departments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL UNIQUE
 );
 CREATE TABLE IF NOT EXISTS categories (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

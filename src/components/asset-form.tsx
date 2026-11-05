@@ -1,5 +1,5 @@
 import { all } from "@/lib/db";
-import { ASSET_STATUS } from "@/lib/util";
+import { ASSET_STATUS, MEMBERS_SQL, personLabel } from "@/lib/util";
 import { Field } from "./ui";
 import { getI18n } from "@/lib/i18n/server";
 
@@ -8,9 +8,9 @@ export async function AssetForm({ action, asset, tagIds = [] }: { action: (fd: F
   const categories = all<any>("SELECT * FROM categories ORDER BY name");
   const locations = all<any>("SELECT * FROM locations ORDER BY name");
   // The custodian list, plus the asset's current holder in case they were since removed from it.
-  const custodians = all<any>("SELECT * FROM members WHERE is_custodian = 1 OR id = ? ORDER BY name", asset?.custodian_id ?? 0);
-  const holders = all<any>("SELECT * FROM members ORDER BY name");
-  const person = (m: any) => `${m.employee_code ? `${m.employee_code} · ` : ""}${m.name}${m.department ? ` (${m.department})` : ""}`;
+  const custodians = all<any>(`${MEMBERS_SQL} WHERE m.is_custodian = 1 OR m.id = ? ORDER BY m.name`, asset?.custodian_id ?? 0);
+  const holders = all<any>(`${MEMBERS_SQL} ORDER BY m.name`);
+  const person = personLabel;
   const tags = all<any>("SELECT * FROM tags ORDER BY name");
   const locked = asset?.status === "checked_out";
   return (
