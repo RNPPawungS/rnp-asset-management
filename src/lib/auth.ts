@@ -57,13 +57,11 @@ export function resolveMember(email: string, name: string): { member?: Member; e
       const id = run("INSERT INTO members (name, email, role, is_custodian) VALUES (?,?,'admin',1)", name || email, email).lastInsertRowid;
       m = get<Member>("SELECT * FROM members WHERE id = ?", id)!;
     }
-    if (list(process.env.ADMIN_EMAILS).includes(email) && m.role !== "admin") {
-      run("UPDATE members SET role='admin' WHERE id=?", m.id);
-      m.role = "admin";
-    }
-    if (!m.is_custodian) {
-      run("UPDATE members SET is_custodian = 1 WHERE id = ?", m.id);
+    // Always-admin accounts stay in the custodian list with the Administrator role.
+    if (!m.is_custodian || m.role !== "admin") {
+      run("UPDATE members SET is_custodian = 1, role = 'admin' WHERE id = ?", m.id);
       m.is_custodian = 1;
+      m.role = "admin";
     }
   }
   if (!m || !canSignIn(m)) {

@@ -361,10 +361,10 @@ export const EN: Record<string, string> = {
   "ลบ {name} ไม่ได้ เพราะยังถือครองทรัพย์สินอยู่ {n} รายการ กรุณาเปลี่ยนผู้ถือครองของทรัพย์สินเหล่านั้นก่อน": "Can't delete {name}: they still hold {n} asset(s). Reassign the holder of those assets first.",
   "ลบ {name} ไม่ได้ เพราะกำลังยืมทรัพย์สินอยู่ {n} รายการ กรุณาเช็คอินคืนก่อน": "Can't delete {name}: they are borrowing {n} asset(s). Check them in first.",
   "ลบ {name} ออกจากรายชื่อผู้ถือครองแล้ว": "Removed {name} from the holder list",
-  "เพิ่ม {name} ในรายชื่อผู้ดูแลแล้ว": "Added {name} to the custodian list",
+  "เพิ่ม {name} ในรายชื่อผู้ดูแลแล้ว (บทบาทเป็นผู้ดูแลระบบ)": "Added {name} to the custodian list (role set to Administrator)",
   "กรุณาเลือกผู้ถือครอง หรือกรอกชื่อผู้ดูแลใหม่": "Select a holder or enter a new custodian's name",
   "นำออกไม่ได้: {name} ยังดูแลทรัพย์สินอยู่ {n} รายการ กรุณารับคืนก่อน": "Can't remove: {name} still has {n} asset(s) in custody. Release them first.",
-  "นำ {name} ออกจากรายชื่อผู้ดูแลแล้ว (ยังอยู่ในรายชื่อผู้ถือครอง)": "Removed {name} from the custodian list (still in the holder list)",
+  "นำ {name} ออกจากรายชื่อผู้ดูแลแล้ว (บทบาทเป็นเจ้าหน้าที่ ยังอยู่ในรายชื่อผู้ถือครอง)": "Removed {name} from the custodian list (role set to Staff, still in the holder list)",
   // Activity history
   "สร้างรายการทรัพย์สิน": "Asset created",
   "มอบหมายให้ {name} ดูแล": "Assigned to {name}",

@@ -458,10 +458,15 @@ export async function saveMember(fd: FormData) {
   if (!name) fail(back, "กรุณาระบุชื่อผู้ถือครอง");
   const code = str(fd, "employee_code");
   checkEmployeeCode(code, back, id ?? 0);
-  const role = ["admin", "staff", "member"].includes(str(fd, "role")) ? str(fd, "role") : "staff";
-  const custodian = fd.get("is_custodian") ? 1 : 0;
+  let role = ["admin", "staff", "member"].includes(str(fd, "role")) ? str(fd, "role") : "staff";
+  let custodian = fd.get("is_custodian") ? 1 : 0;
+  const before = id ? get<any>("SELECT * FROM members WHERE id=?", id) : undefined;
+  // Custodian list and Administrator role go together: whichever of the two was changed wins.
+  if (before && custodian !== (before.is_custodian ? 1 : 0)) role = custodian ? "admin" : "staff";
+  else if (role === "admin") custodian = 1;
+  else if (before?.role === "admin" && role !== before.role) custodian = 0;
+  role = custodianRole(custodian, role);
   if (id) {
-    const before = get<any>("SELECT * FROM members WHERE id=?", id);
     if (before?.is_custodian && !custodian) {
       if ((await currentUser()).id === id) fail(back, "นำตัวเองออกจากรายชื่อผู้ดูแลไม่ได้ (จะเข้าสู่ระบบไม่ได้อีก)");
       const held = get<{ n: number }>("SELECT COUNT(*) n FROM assets WHERE custodian_id = ? AND status = 'in_custody'", id)!.n;
@@ -589,22 +594,27 @@ export async function setHolder(fd: FormData) {
   done(back, "บันทึกผู้ถือครองแล้ว");
 }
 
+/** Custodians (ผู้ดูแล) are Administrators; anyone outside the custodian list is at most Staff. */
+function custodianRole(custodian: number, role: string) {
+  return custodian ? "admin" : role === "admin" ? "staff" : role;
+}
+
 /* ---------------- custodian list ---------------- */
 
 /** Adds an existing holder to the custodian list, or creates a new holder who is also a custodian. */
 export async function addCustodian(fd: FormData) {
   const memberId = num(fd, "member_id");
   if (memberId) {
-    run("UPDATE members SET is_custodian = 1 WHERE id = ?", memberId);
-    done("/custodians", `เพิ่ม ${memberName(memberId)} ในรายชื่อผู้ดูแลแล้ว`);
+    run("UPDATE members SET is_custodian = 1, role = 'admin' WHERE id = ?", memberId);
+    done("/custodians", `เพิ่ม ${memberName(memberId)} ในรายชื่อผู้ดูแลแล้ว (บทบาทเป็นผู้ดูแลระบบ)`);
   }
   const name = str(fd, "name");
   if (!name) fail("/custodians", "กรุณาเลือกผู้ถือครอง หรือกรอกชื่อผู้ดูแลใหม่");
   const code = str(fd, "employee_code");
   checkEmployeeCode(code, "/custodians");
-  run("INSERT INTO members (name, employee_code, email, department, phone, role, is_custodian) VALUES (?,?,?,?,?, 'staff', 1)",
+  run("INSERT INTO members (name, employee_code, email, department, phone, role, is_custodian) VALUES (?,?,?,?,?, 'admin', 1)",
     name, code || null, str(fd, "email"), str(fd, "department"), str(fd, "phone"));
-  done("/custodians", `เพิ่ม ${name} ในรายชื่อผู้ดูแลแล้ว`);
+  done("/custodians", `เพิ่ม ${name} ในรายชื่อผู้ดูแลแล้ว (บทบาทเป็นผู้ดูแลระบบ)`);
 }
 
 export async function removeCustodian(fd: FormData) {
@@ -612,6 +622,6 @@ export async function removeCustodian(fd: FormData) {
   if ((await currentUser()).id === id) fail("/custodians", "นำตัวเองออกจากรายชื่อผู้ดูแลไม่ได้ (จะเข้าสู่ระบบไม่ได้อีก)");
   const held = get<{ n: number }>("SELECT COUNT(*) n FROM assets WHERE custodian_id = ? AND status = 'in_custody'", id)!.n;
   if (held) fail("/custodians", `นำออกไม่ได้: ${memberName(id)} ยังดูแลทรัพย์สินอยู่ ${held} รายการ กรุณารับคืนก่อน`);
-  run("UPDATE members SET is_custodian = 0 WHERE id = ?", id);
-  done("/custodians", `นำ ${memberName(id)} ออกจากรายชื่อผู้ดูแลแล้ว (ยังอยู่ในรายชื่อผู้ถือครอง)`);
+  run("UPDATE members SET is_custodian = 0, role = 'staff' WHERE id = ?", id);
+  done("/custodians", `นำ ${memberName(id)} ออกจากรายชื่อผู้ดูแลแล้ว (บทบาทเป็นเจ้าหน้าที่ ยังอยู่ในรายชื่อผู้ถือครอง)`);
 }

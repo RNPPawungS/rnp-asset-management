@@ -64,6 +64,9 @@ function migrate(db: Database.Database) {
       }
       d.exec(`UPDATE members SET is_custodian = CASE WHEN ${isIt("email")} THEN 1 ELSE 0 END`);
     },
+    // v3: the system role follows the custodian list: custodians are Administrators, and an
+    // Administrator who is not in the list becomes Staff.
+    (d) => d.exec("UPDATE members SET role = CASE WHEN is_custodian = 1 THEN 'admin' WHEN role = 'admin' THEN 'staff' ELSE role END"),
   ];
   db.transaction(() => {
     const v = db.pragma("user_version", { simple: true }) as number;
