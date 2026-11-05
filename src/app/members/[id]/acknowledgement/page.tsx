@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { all, get } from "@/lib/db";
-import { MEMBERS_SQL } from "@/lib/util";
+import { MEMBERS_SQL, currentUser } from "@/lib/util";
 import { getI18n } from "@/lib/i18n/server";
 import { PrintButton } from "@/components/print-button";
 import logo from "@/assets/rnp-logo.png";
@@ -15,11 +15,13 @@ export const metadata = { title: "Asset Custody Acknowledgement" };
 export default async function Acknowledgement({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { t } = await getI18n();
+  // The signed-in user signs as IT / asset administrator.
+  const me = await currentUser();
   const m = get<any>(`${MEMBERS_SQL} WHERE m.id=?`, Number(id));
   if (!m) notFound();
   const assets = all<any>(
-    `SELECT a.code, a.rnp_code, a.title, a.serial_number, c.name category
-     FROM assets a LEFT JOIN categories c ON c.id = a.category_id
+    `SELECT a.code, a.rnp_code, a.title, a.serial_number
+     FROM assets a
      WHERE a.holder_id = ? ORDER BY a.rnp_code, a.title`,
     m.id,
   );
@@ -41,14 +43,14 @@ export default async function Acknowledgement({ params }: { params: Promise<{ id
   );
   return (
     <div className="ack min-h-screen bg-zinc-100 py-6 print:bg-white print:py-0">
-      <style>{`@page { size: A4; margin: 14mm; } @media print { .ack-sheet { box-shadow: none !important; width: auto !important; min-height: 0 !important; padding: 0 !important; } }`}</style>
+      <style>{`@page { size: A4; margin: 10mm 7mm; } @media print { .ack-sheet { box-shadow: none !important; width: auto !important; min-height: 0 !important; padding: 0 !important; } }`}</style>
       <div className="no-print mx-auto mb-4 flex max-w-[210mm] items-center justify-between px-2">
         <a href={`/members/${m.id}`} className="btn-secondary">← {t("กลับ")}</a>
         <PrintButton />
       </div>
-      <div lang="en" className="ack-sheet mx-auto w-[210mm] min-h-[297mm] bg-white p-[14mm] text-[13px] leading-relaxed text-zinc-900 shadow-lg" style={{ fontFamily: "Arial, Helvetica, 'IBM Plex Sans Thai', sans-serif", printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }}>
+      <div lang="en" className="ack-sheet mx-auto w-[210mm] min-h-[297mm] bg-white px-[7mm] py-[10mm] text-[13px] leading-relaxed text-zinc-900 shadow-lg" style={{ fontFamily: "Arial, Helvetica, 'IBM Plex Sans Thai', sans-serif", printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }}>
         <header className="flex items-start justify-between border-b-2 border-orange-600 pb-4">
-          <img src={logo.src} alt="RNP Express" className="h-16 w-auto" />
+          <img src={logo.src} alt="RNP Express" className="h-[54px] w-auto" />
           <div className="text-right text-xs text-zinc-600">
             <div>Document No.: <span className="font-mono">{docNo}</span></div>
             <div>Date: {today}</div>
@@ -69,11 +71,11 @@ export default async function Acknowledgement({ params }: { params: Promise<{ id
         <table className="mb-5 w-full border-collapse text-[12px]">
           <thead>
             <tr className="bg-zinc-100">
-              <th className="w-10 border border-zinc-400 px-2 py-1.5 text-center">No.</th>
-              <th className="border border-zinc-400 px-2 py-1.5 text-left">RNP Asset No.</th>
-              <th className="border border-zinc-400 px-2 py-1.5 text-left">Asset Name</th>
-              <th className="border border-zinc-400 px-2 py-1.5 text-left">Serial Number</th>
-              <th className="border border-zinc-400 px-2 py-1.5 text-left">Category</th>
+              <th className="w-9 border border-zinc-400 px-2 py-1.5 text-center">No.</th>
+              <th className="w-[1%] whitespace-nowrap border border-zinc-400 px-2 py-1.5 text-left">RNP Asset No.</th>
+              <th className="w-[30%] border border-zinc-400 px-2 py-1.5 text-left">Asset Name</th>
+              <th className="w-[1%] whitespace-nowrap border border-zinc-400 px-2 py-1.5 text-left">Serial Number</th>
+              <th className="border border-zinc-400 px-2 py-1.5 text-left">Remark</th>
             </tr>
           </thead>
           <tbody>
@@ -82,10 +84,10 @@ export default async function Acknowledgement({ params }: { params: Promise<{ id
             ) : assets.map((a, i) => (
               <tr key={a.code} className="break-inside-avoid">
                 <td className="border border-zinc-400 px-2 py-1.5 text-center">{i + 1}</td>
-                <td className="border border-zinc-400 px-2 py-1.5 font-mono">{a.rnp_code || a.code}</td>
+                <td className="whitespace-nowrap border border-zinc-400 px-2 py-1.5 font-mono">{a.rnp_code || a.code}</td>
                 <td className="border border-zinc-400 px-2 py-1.5">{a.title}</td>
-                <td className="border border-zinc-400 px-2 py-1.5 font-mono">{a.serial_number || "-"}</td>
-                <td className="border border-zinc-400 px-2 py-1.5">{a.category || "-"}</td>
+                <td className="whitespace-nowrap border border-zinc-400 px-2 py-1.5 font-mono">{a.serial_number || "-"}</td>
+                <td className="border border-zinc-400 px-2 py-1.5" />
               </tr>
             ))}
           </tbody>
@@ -107,7 +109,7 @@ export default async function Acknowledgement({ params }: { params: Promise<{ id
           </ol>
           <div className="mt-10 grid grid-cols-2 gap-12">
             <Sign title="Employee (Asset Holder)" name={m.name} />
-            <Sign title="IT / Asset Administrator" />
+            <Sign title="IT / Asset Administrator" name={me.name} />
           </div>
         </div>
       </div>
