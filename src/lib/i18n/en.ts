@@ -465,4 +465,7 @@ export const EN: Record<string, string> = {
   "และอีก {n} รายการ": "and {n} more",
   "แนบได้หลายไฟล์ (PDF รูปภาพ Word Excel) และหลายลิงก์ กด ✕ เพื่อลบทีละรายการ": "Attach any number of files (PDF, image, Word, Excel) and links. Press ✕ to remove one at a time",
   "เพิ่มเอกสารอ้างอิง {n} รายการแล้ว": "Added {n} reference document(s)",
+  "ค่าบริการล่าสุด": "Latest Cost",
+  "ค่าบริการล่าสุด (บาท)": "Latest Cost (THB)",
+  "ค่าบริการล่าสุดต้องเป็นตัวเลข": "Latest Cost must be a number",
 };

@@ -48,6 +48,7 @@ function migrate(db: Database.Database) {
     catch (e) { if (!/no such column|duplicate column/.test(String(e))) throw e; }
   }
   add("members", "department_id", "INTEGER REFERENCES departments(id) ON DELETE SET NULL");
+  add("recurring_services", "latest_cost", "REAL");
 
   // One-time data changes, tracked by PRAGMA user_version so each runs once per database.
   const steps: ((db: Database.Database) => void)[] = [

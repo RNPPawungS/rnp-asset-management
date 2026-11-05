@@ -11,13 +11,14 @@ import { deleteService, removeServiceDoc, uploadServiceDoc } from "../../actions
 export default async function ServicePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
   const { id } = await params;
   const sp = await searchParams;
-  const { t, fmtDate, fmtDateTime } = await getI18n();
+  const { t, fmtDate, fmtDateTime, fmtCost } = await getI18n();
   const s = get<any>("SELECT * FROM recurring_services WHERE id = ?", Number(id));
   if (!s) notFound();
   const docs = serviceDocs(s.id);
   const rows: [string, React.ReactNode][] = [
     [t("รายละเอียด@@service"), <span key="d" className="whitespace-pre-line">{s.description}</span>],
     [t("ผู้ให้บริการ"), s.vendor || "-"],
+    [t("ค่าบริการล่าสุด"), <span key="cost" className="tabular-nums">{fmtCost(s.latest_cost)}</span>],
     [t("กำหนดชำระ"), <span key="due" className="inline-flex flex-wrap items-center gap-2">{fmtDate(s.due_date)} <DueBadge date={s.due_date} /></span>],
     [t("เอกสารอ้างอิง"), <RefDocs key="ref" docs={docs} />],
   ];

@@ -91,6 +91,7 @@ CREATE TABLE IF NOT EXISTS recurring_services (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   description TEXT NOT NULL, -- รายละเอียด
   vendor TEXT, -- ผู้ให้บริการ
+  latest_cost REAL, -- ค่าบริการล่าสุด (บาท)
   due_date TEXT, -- กำหนดชำระ (YYYY-MM-DD)
   ref_file TEXT, -- legacy single document, moved to service_docs by migration v4
   ref_file_name TEXT, -- legacy

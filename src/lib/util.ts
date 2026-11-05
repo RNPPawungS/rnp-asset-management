@@ -83,6 +83,12 @@ export function fmtMoney(n?: number | null, lang: Lang = "th") {
   return n.toLocaleString(LOCALE[lang], { style: "currency", currency: "THB", maximumFractionDigits: 0 });
 }
 
+/** Baht with up to 2 decimals, e.g. ฿12,840.50, for service costs. */
+export function fmtCost(n?: number | null, lang: Lang = "th") {
+  if (n == null) return "-";
+  return n.toLocaleString(LOCALE[lang], { style: "currency", currency: "THB", minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });
+}
+
 export function str(fd: FormData, k: string) {
   const v = fd.get(k);
   return typeof v === "string" ? v.trim() : "";

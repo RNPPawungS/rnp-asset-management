@@ -67,6 +67,9 @@ export async function ServiceForm({ action, service }: { action: (fd: FormData) 
       <Field label={t("ผู้ให้บริการ")}>
         <input name="vendor" defaultValue={service?.vendor ?? ""} className="input" placeholder={t("เช่น AIS Business")} />
       </Field>
+      <Field label={t("ค่าบริการล่าสุด (บาท)")}>
+        <input name="latest_cost" type="number" step="0.01" min="0" defaultValue={service?.latest_cost ?? ""} className="input" placeholder="0.00" />
+      </Field>
       <Field label={t("กำหนดชำระ")}>
         <input name="due_date" type="date" defaultValue={service?.due_date ?? ""} className="input" />
       </Field>
