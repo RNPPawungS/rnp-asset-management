@@ -2,10 +2,10 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { get } from "./db";
 import { SESSION_COOKIE, verify } from "./session";
-import { emailAllowed } from "./auth";
+import { canSignIn } from "./auth";
 import { LOCALE, type Lang } from "./i18n";
 
-export type Member = { id: number; name: string; email: string | null; department: string | null; role: string };
+export type Member = { id: number; name: string; email: string | null; department: string | null; role: string; is_custodian?: number };
 
 export const ASSET_STATUS: Record<string, { label: string; cls: string }> = {
   available: { label: "พร้อมใช้งาน", cls: "bg-emerald-100 text-emerald-800" },
@@ -31,8 +31,9 @@ export async function currentUser(): Promise<Member> {
   const session = await verify<{ uid: number }>((await cookies()).get(SESSION_COOKIE)?.value);
   const m = session && get<Member>("SELECT * FROM members WHERE id = ?", session.uid);
   if (!m) redirect("/login");
-  // A session issued before the domain rule changed (or to someone outside it) stops working at once.
-  if (!emailAllowed(m.email)) redirect("/api/auth/logout?denied=1");
+  // A session issued before the rules changed (outside the email domain, or no longer in the
+  // custodian list) stops working at once: only administrators use the system.
+  if (!canSignIn(m)) redirect("/api/auth/logout?denied=1");
   return m;
 }
 

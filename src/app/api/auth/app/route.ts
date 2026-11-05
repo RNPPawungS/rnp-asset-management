@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createSession, sha256b64url, verify, SESSION_COOKIE, SESSION_MAX_AGE } from "@/lib/session";
-import { emailAllowed } from "@/lib/auth";
+import { canSignIn } from "@/lib/auth";
 import { get } from "@/lib/db";
 import { baseUrl } from "@/lib/qr";
 
@@ -19,8 +19,8 @@ export async function GET(req: Request) {
     return NextResponse.redirect(`${base}/login?err=${encodeURIComponent("การเข้าสู่ระบบจากแอปหมดอายุ กรุณาลองใหม่")}`);
   }
   used.set(data.n, data.exp);
-  const m = get<{ id: number; email: string }>("SELECT id, email FROM members WHERE id = ?", data.hu);
-  if (!m || !emailAllowed(m.email)) return NextResponse.redirect(`${base}/login?err=${encodeURIComponent("บัญชีนี้ไม่ได้รับอนุญาตให้เข้าใช้งาน")}`);
+  const m = get<{ id: number; email: string; is_custodian: number }>("SELECT id, email, is_custodian FROM members WHERE id = ?", data.hu);
+  if (!m || !canSignIn(m)) return NextResponse.redirect(`${base}/login?err=${encodeURIComponent("บัญชีนี้ไม่ได้รับอนุญาตให้เข้าใช้งาน")}`);
   const res = NextResponse.redirect(`${base}/`);
   res.cookies.set(SESSION_COOKIE, await createSession(m.id), {
     httpOnly: true, sameSite: "lax", path: "/", maxAge: SESSION_MAX_AGE, secure: base.startsWith("https"),

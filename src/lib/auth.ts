@@ -24,35 +24,50 @@ export function emailAllowed(email?: string | null) {
   return domains.includes((email || "").toLowerCase().split("@").at(-1) ?? "");
 }
 
+/** Accounts that are always administrators: the IT account plus anyone in ADMIN_EMAILS. */
+export function isAdminEmail(email?: string | null) {
+  const e = (email || "").trim().toLowerCase();
+  return e === CUSTODIAN_EMAIL || list(process.env.ADMIN_EMAILS).includes(e);
+}
+
+/**
+ * Only administrators (ผู้ดูแล, the custodian list) may use the system. Holders are names on
+ * assets and bookings and never sign in. Checked at sign-in and on every request.
+ */
+export function canSignIn(m: { email?: string | null; is_custodian?: number | null }) {
+  return emailAllowed(m.email) && (!!m.is_custodian || isAdminEmail(m.email));
+}
+
 /**
  * Decide who may sign in with a verified Google email:
  * - the email's domain must pass emailAllowed (when ALLOWED_EMAIL_DOMAINS is set);
- * - an existing member with that email may sign in;
- * - otherwise a new member is created when the domain is allowed (or the email is in ADMIN_EMAILS
- *   and no domain restriction is set).
- * Emails in ADMIN_EMAILS are always given the admin role.
+ * - the member must be in the custodian list (ผู้ดูแล); everyone else is refused;
+ * - the IT account and ADMIN_EMAILS are always let in, created on first sign-in if needed,
+ *   and put in the custodian list. ADMIN_EMAILS are also given the admin role.
  */
 export function resolveMember(email: string, name: string): { member?: Member; error?: string } {
   email = email.toLowerCase();
-  const admins = list(process.env.ADMIN_EMAILS);
   const domains = list(process.env.ALLOWED_EMAIL_DOMAINS);
   if (!emailAllowed(email)) {
     return { error: `เข้าสู่ระบบได้เฉพาะอีเมล ${domains.map((d) => "@" + d).join(", ")} เท่านั้น` };
   }
   let m = get<Member>("SELECT * FROM members WHERE lower(email) = ?", email);
-  if (!m) {
-    const domain = email.split("@")[1];
-    if (!admins.includes(email) && !domains.includes(domain)) {
-      return { error: `บัญชี ${email} ยังไม่ได้รับสิทธิ์เข้าใช้งาน กรุณาติดต่อผู้ดูแลระบบ` };
+  if (isAdminEmail(email)) {
+    if (!m) {
+      const id = run("INSERT INTO members (name, email, role, is_custodian) VALUES (?,?,'admin',1)", name || email, email).lastInsertRowid;
+      m = get<Member>("SELECT * FROM members WHERE id = ?", id)!;
     }
-    const id = run("INSERT INTO members (name, email, role) VALUES (?,?,?)", name || email, email, "member").lastInsertRowid;
-    m = get<Member>("SELECT * FROM members WHERE id = ?", id)!;
+    if (list(process.env.ADMIN_EMAILS).includes(email) && m.role !== "admin") {
+      run("UPDATE members SET role='admin' WHERE id=?", m.id);
+      m.role = "admin";
+    }
+    if (!m.is_custodian) {
+      run("UPDATE members SET is_custodian = 1 WHERE id = ?", m.id);
+      m.is_custodian = 1;
+    }
   }
-  if (admins.includes(email) && m.role !== "admin") {
-    run("UPDATE members SET role='admin' WHERE id=?", m.id);
-    m.role = "admin";
+  if (!m || !canSignIn(m)) {
+    return { error: `บัญชี ${email} ไม่มีสิทธิ์เข้าใช้งาน เข้าสู่ระบบได้เฉพาะผู้ดูแล (Administrator) เท่านั้น` };
   }
-  // The IT account is the administrator (ผู้ดูแล) and always stays in the custodian list.
-  if (email === CUSTODIAN_EMAIL) run("UPDATE members SET is_custodian = 1 WHERE id = ? AND is_custodian = 0", m.id);
   return { member: m };
 }
