@@ -8,7 +8,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { db, all, get, run, logActivity, nextAssetCode, UPLOAD_DIR } from "@/lib/db";
 import { currentUser, str, num, ASSET_STATUS } from "@/lib/util";
-import { devLoginEnabled } from "@/lib/auth";
+import { canSignIn, devLoginEnabled } from "@/lib/auth";
 import { createSession, SESSION_COOKIE, SESSION_MAX_AGE } from "@/lib/session";
 import { saveImportResult, type ImportRow } from "@/lib/import-results";
 
@@ -45,8 +45,9 @@ function setTags(assetId: number, fd: FormData) {
 
 export async function devLogin(fd: FormData) {
   if (!devLoginEnabled()) fail("/login", "ปิดการเข้าสู่ระบบแบบทดสอบ");
-  const m = get<{ id: number }>("SELECT id FROM members WHERE id = ?", Number(fd.get("uid")));
+  const m = get<{ id: number; email: string | null; is_custodian: number }>("SELECT id, email, is_custodian FROM members WHERE id = ?", Number(fd.get("uid")));
   if (!m) fail("/login", "ไม่พบผู้ใช้");
+  if (!canSignIn(m)) fail("/login", "บัญชีนี้ไม่ได้รับอนุญาตให้เข้าใช้งาน");
   (await cookies()).set(SESSION_COOKIE, await createSession(m.id), { httpOnly: true, sameSite: "lax", path: "/", maxAge: SESSION_MAX_AGE });
   const next = str(fd, "next");
   redirect(next.startsWith("/") && !next.startsWith("//") ? next : "/");
@@ -462,6 +463,7 @@ export async function saveMember(fd: FormData) {
   if (id) {
     const before = get<any>("SELECT * FROM members WHERE id=?", id);
     if (before?.is_custodian && !custodian) {
+      if ((await currentUser()).id === id) fail(back, "นำตัวเองออกจากรายชื่อผู้ดูแลไม่ได้ (จะเข้าสู่ระบบไม่ได้อีก)");
       const held = get<{ n: number }>("SELECT COUNT(*) n FROM assets WHERE custodian_id = ? AND status = 'in_custody'", id)!.n;
       if (held) fail(back, `นำออกจากรายชื่อผู้ดูแลไม่ได้ เพราะยังดูแลทรัพย์สินอยู่ ${held} รายการ`);
     }
@@ -607,6 +609,7 @@ export async function addCustodian(fd: FormData) {
 
 export async function removeCustodian(fd: FormData) {
   const id = Number(fd.get("id"));
+  if ((await currentUser()).id === id) fail("/custodians", "นำตัวเองออกจากรายชื่อผู้ดูแลไม่ได้ (จะเข้าสู่ระบบไม่ได้อีก)");
   const held = get<{ n: number }>("SELECT COUNT(*) n FROM assets WHERE custodian_id = ? AND status = 'in_custody'", id)!.n;
   if (held) fail("/custodians", `นำออกไม่ได้: ${memberName(id)} ยังดูแลทรัพย์สินอยู่ ${held} รายการ กรุณารับคืนก่อน`);
   run("UPDATE members SET is_custodian = 0 WHERE id = ?", id);

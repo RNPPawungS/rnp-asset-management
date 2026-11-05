@@ -1,5 +1,5 @@
 import { all } from "@/lib/db";
-import { devLoginEnabled, googleEnabled } from "@/lib/auth";
+import { canSignIn, devLoginEnabled, googleEnabled } from "@/lib/auth";
 import { devLogin } from "../actions";
 import { getI18n } from "@/lib/i18n/server";
 import { LangSwitch } from "@/components/i18n-client";
@@ -9,7 +9,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<Re
   const { t } = await getI18n();
   const next = sp.next || "/";
   const err = sp.err === "google_not_configured" ? t("ยังไม่ได้ตั้งค่า Google OAuth (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET)") : sp.err && t(sp.err);
-  const members = devLoginEnabled() ? all<any>("SELECT * FROM members ORDER BY name") : [];
+  const members = devLoginEnabled() ? all<any>("SELECT * FROM members ORDER BY name").filter(canSignIn) : [];
   return (
     <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-orange-50 to-zinc-100 p-4">
       <div className="card relative w-full max-w-sm p-8">
