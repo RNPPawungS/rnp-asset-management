@@ -1,6 +1,9 @@
 import { DOC_EXTS, daysUntil } from "@/lib/util";
 import { getI18n } from "@/lib/i18n/server";
 import { Field } from "./ui";
+import { CurrentFile, LinkInput } from "./service-doc-input";
+
+export const docHref = (s: any) => `/uploads/${s.ref_file}?name=${encodeURIComponent(s.ref_file_name ?? s.ref_file)}`;
 
 /** Due-date status next to a ค่าบริการ: overdue, due today, or due within 30 days. */
 export async function DueBadge({ date }: { date?: string | null }) {
@@ -22,7 +25,7 @@ export async function RefDoc({ s, compact }: { s: any; compact?: boolean }) {
   return (
     <div className={compact ? "space-y-0.5" : "space-y-1.5"}>
       {s.ref_file && (
-        <a href={`/uploads/${s.ref_file}?name=${encodeURIComponent(s.ref_file_name ?? s.ref_file)}`} target="_blank" rel="noopener" className="flex items-center gap-1.5 text-orange-700 hover:underline">
+        <a href={docHref(s)} target="_blank" rel="noopener" className="flex items-center gap-1.5 text-orange-700 hover:underline">
           📎 <span className={compact ? "max-w-48 truncate" : "break-all"}>{s.ref_file_name ?? t("ไฟล์แนบ")}</span>
         </a>
       )}
@@ -38,7 +41,7 @@ export async function RefDoc({ s, compact }: { s: any; compact?: boolean }) {
 export async function ServiceForm({ action, service }: { action: (fd: FormData) => Promise<void>; service?: any }) {
   const { t } = await getI18n();
   return (
-    <form action={action} className="card grid max-w-3xl gap-5 p-4 sm:p-6 md:grid-cols-2">
+    <form action={action} className="card grid gap-5 p-4 sm:p-6 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
       {service && <input type="hidden" name="id" value={service.id} />}
       <div className="col-span-full">
         <Field label={t("รายละเอียด *")}>
@@ -57,15 +60,10 @@ export async function ServiceForm({ action, service }: { action: (fd: FormData) 
         <div className="grid gap-4 md:grid-cols-2">
           <Field label={t("ไฟล์")} hint={service?.ref_file ? t("อัปโหลดใหม่เพื่อแทนที่ไฟล์เดิม") : undefined}>
             <input name="ref_file" type="file" accept={DOC_EXTS.join(",")} className="input file:mr-3 file:rounded-md file:border-0 file:bg-zinc-100 file:px-3 file:py-1" />
-            {service?.ref_file && (
-              <div className="mt-2 space-y-1 text-sm text-zinc-600">
-                <RefDoc s={{ ref_file: service.ref_file, ref_file_name: service.ref_file_name }} />
-                <label className="flex items-center gap-2"><input type="checkbox" name="remove_ref_file" /> {t("ลบไฟล์เดิม")}</label>
-              </div>
-            )}
+            {service?.ref_file && <CurrentFile href={docHref(service)} name={service.ref_file_name ?? t("ไฟล์แนบ")} />}
           </Field>
           <Field label={t("ลิงก์")}>
-            <input name="ref_url" type="url" defaultValue={service?.ref_url ?? ""} className="input" placeholder="https://drive.google.com/..." />
+            <LinkInput defaultValue={service?.ref_url} />
           </Field>
         </div>
       </div>
