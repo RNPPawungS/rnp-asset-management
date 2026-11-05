@@ -89,5 +89,5 @@ export function makeT(lang: Lang): T {
   return (s, vars) => translate(lang, s, vars);
 }
 
-/** Locale for dates and money: Thai uses the Buddhist calendar, English the Gregorian one. */
-export const LOCALE: Record<Lang, string> = { th: "th-TH", en: "en-GB" };
+/** Locale for dates and money: both languages use the Gregorian (ค.ศ.) calendar; Thai would default to the Buddhist era, so it is forced with -u-ca-gregory. */
+export const LOCALE: Record<Lang, string> = { th: "th-TH-u-ca-gregory", en: "en-GB" };
