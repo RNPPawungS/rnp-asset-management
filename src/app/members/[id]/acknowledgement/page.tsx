@@ -26,6 +26,7 @@ export default async function Acknowledgement({ params }: { params: Promise<{ id
     m.id,
   );
   const today = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric", timeZone: "Asia/Bangkok" });
+  const printTime = new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Bangkok" });
   const docNo = `ACK-${m.employee_code || m.id}-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}`;
   const Info = ({ label, value }: { label: string; value?: string | null }) => (
     <div className="flex gap-2 border-b border-zinc-300 py-1.5">
@@ -43,17 +44,17 @@ export default async function Acknowledgement({ params }: { params: Promise<{ id
   );
   return (
     <div className="ack min-h-screen bg-zinc-100 py-6 print:bg-white print:py-0">
-      <style>{`@page { size: A4; margin: 10mm 7mm; } @media print { .ack-sheet { box-shadow: none !important; width: auto !important; min-height: 0 !important; padding: 0 !important; } }`}</style>
+      <style>{`@page { size: A4; margin: 20mm 7mm 20mm 17mm; } @media print { .ack-sheet { box-shadow: none !important; width: auto !important; min-height: 0 !important; padding: 0 !important; } }`}</style>
       <div className="no-print mx-auto mb-4 flex max-w-[210mm] items-center justify-between px-2">
         <a href={`/members/${m.id}`} className="btn-secondary">← {t("กลับ")}</a>
         <PrintButton />
       </div>
-      <div lang="en" className="ack-sheet mx-auto w-[210mm] min-h-[297mm] bg-white px-[7mm] py-[10mm] text-[13px] leading-relaxed text-zinc-900 shadow-lg" style={{ fontFamily: "Arial, Helvetica, 'IBM Plex Sans Thai', sans-serif", printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }}>
+      <div lang="en" className="ack-sheet mx-auto w-[210mm] min-h-[297mm] bg-white pl-[17mm] pr-[7mm] py-[20mm] text-[13px] leading-relaxed text-zinc-900 shadow-lg" style={{ fontFamily: "Arial, Helvetica, 'IBM Plex Sans Thai', sans-serif", printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }}>
         <header className="flex items-start justify-between border-b-2 border-orange-600 pb-4">
           <img src={logo.src} alt="RNP Express" className="h-[54px] w-auto" />
           <div className="text-right text-xs text-zinc-600">
             <div>Document No.: <span className="font-mono">{docNo}</span></div>
-            <div>Date: {today}</div>
+            <div>Print Date: {today} {printTime}</div>
           </div>
         </header>
         <h1 className="mt-6 text-center text-xl font-bold uppercase tracking-wide">Asset Custody Acknowledgement</h1>
