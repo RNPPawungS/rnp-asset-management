@@ -53,7 +53,7 @@ export default async function Acknowledgement({ params }: { params: Promise<{ id
           <img src={logo.src} alt="RNP Express" className="h-[54px] w-auto" />
           <div className="text-right text-xs text-zinc-600">
             <div>Document No.: <span className="font-mono">{docNo}</span></div>
-            <div>Date: {today}</div>
+            <div>Print Date: {today}</div>
           </div>
         </header>
         <h1 className="mt-6 text-center text-xl font-bold uppercase tracking-wide">Asset Custody Acknowledgement</h1>
