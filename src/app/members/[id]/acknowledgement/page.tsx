@@ -43,12 +43,12 @@ export default async function Acknowledgement({ params }: { params: Promise<{ id
   );
   return (
     <div className="ack min-h-screen bg-zinc-100 py-6 print:bg-white print:py-0">
-      <style>{`@page { size: A4; margin: 10mm 7mm; } @media print { .ack-sheet { box-shadow: none !important; width: auto !important; min-height: 0 !important; padding: 0 !important; } }`}</style>
+      <style>{`@page { size: A4; margin: 20mm 17mm; } @media print { .ack-sheet { box-shadow: none !important; width: auto !important; min-height: 0 !important; padding: 0 !important; } }`}</style>
       <div className="no-print mx-auto mb-4 flex max-w-[210mm] items-center justify-between px-2">
         <a href={`/members/${m.id}`} className="btn-secondary">← {t("กลับ")}</a>
         <PrintButton />
       </div>
-      <div lang="en" className="ack-sheet mx-auto w-[210mm] min-h-[297mm] bg-white px-[7mm] py-[10mm] text-[13px] leading-relaxed text-zinc-900 shadow-lg" style={{ fontFamily: "Arial, Helvetica, 'IBM Plex Sans Thai', sans-serif", printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }}>
+      <div lang="en" className="ack-sheet mx-auto w-[210mm] min-h-[297mm] bg-white px-[17mm] py-[20mm] text-[13px] leading-relaxed text-zinc-900 shadow-lg" style={{ fontFamily: "Arial, Helvetica, 'IBM Plex Sans Thai', sans-serif", printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }}>
         <header className="flex items-start justify-between border-b-2 border-orange-600 pb-4">
           <img src={logo.src} alt="RNP Express" className="h-[54px] w-auto" />
           <div className="text-right text-xs text-zinc-600">
