@@ -68,6 +68,7 @@ export function Nav({ userSwitcher }: { userSwitcher: React.ReactNode }) {
         </Link>
         <div className="flex items-center gap-2">
           <LangSwitch />
+          <Link href="/mobile" className="btn-secondary btn-sm" title={t("เวอร์ชันมือถือ")}>📱 {t("เวอร์ชันมือถือ")}</Link>
           <button className="btn-secondary btn-sm" onClick={() => setOpen(!open)} aria-label={t("เมนู")}>☰</button>
         </div>
       </header>
