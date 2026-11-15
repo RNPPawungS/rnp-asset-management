@@ -16,6 +16,12 @@ function fail(to: string, msg: string): never {
   redirect(`${to}${to.includes("?") ? "&" : "?"}err=${encodeURIComponent(msg)}`);
 }
 
+/** Where to return after a form: a same-site path from the form's "back" field (the mobile pages send one), else `fallback`. */
+function backTo(fd: FormData, fallback: string) {
+  const b = str(fd, "back");
+  return b.startsWith("/") && !b.startsWith("//") ? b : fallback;
+}
+
 function done(to: string, msg?: string): never {
   revalidatePath("/", "layout");
   redirect(msg ? `${to}${to.includes("?") ? "&" : "?"}ok=${encodeURIComponent(msg)}` : to);
@@ -152,14 +158,14 @@ export async function addNote(fd: FormData) {
   const id = Number(fd.get("asset_id"));
   const note = str(fd, "note");
   if (note) logActivity({ assetId: id, actorId: me.id, type: "note", message: note });
-  done(`/assets/${id}`);
+  done(backTo(fd, `/assets/${id}`));
 }
 
 export async function assignCustody(fd: FormData) {
   const me = await currentUser();
   const id = Number(fd.get("asset_id"));
   const memberId = num(fd, "member_id");
-  const back = str(fd, "back") || `/assets/${id}`;
+  const back = backTo(fd, `/assets/${id}`);
   const a = get<any>("SELECT * FROM assets WHERE id = ?", id);
   if (!a) fail(back, "ไม่พบทรัพย์สิน");
   if (!memberId) fail(back, "กรุณาเลือกผู้ดูแล");
@@ -173,7 +179,7 @@ export async function assignCustody(fd: FormData) {
 export async function releaseCustody(fd: FormData) {
   const me = await currentUser();
   const id = Number(fd.get("asset_id"));
-  const back = str(fd, "back") || `/assets/${id}`;
+  const back = backTo(fd, `/assets/${id}`);
   const a = get<any>("SELECT * FROM assets WHERE id = ?", id);
   if (!a || a.status !== "in_custody") fail(back, "ทรัพย์สินนี้ไม่ได้อยู่ในความดูแลของใคร");
   run("UPDATE assets SET custodian_id=NULL, status='available', updated_at=datetime('now') WHERE id=?", id);
@@ -317,7 +323,7 @@ export async function bookingTransition(fd: FormData) {
   const me = await currentUser();
   const id = Number(fd.get("booking_id"));
   const action = str(fd, "action");
-  const back = `/bookings/${id}`;
+  const back = backTo(fd, `/bookings/${id}`);
   const b = get<any>("SELECT * FROM bookings WHERE id=?", id);
   if (!b) fail("/bookings", "ไม่พบการจอง");
   const assets = all<any>("SELECT a.* FROM assets a JOIN booking_assets ba ON ba.asset_id=a.id WHERE ba.booking_id=?", id);
@@ -619,7 +625,7 @@ export async function deleteMember(fd: FormData) {
 export async function setHolder(fd: FormData) {
   const me = await currentUser();
   const id = Number(fd.get("asset_id"));
-  const back = `/assets/${id}`;
+  const back = backTo(fd, `/assets/${id}`);
   const a = get<any>("SELECT * FROM assets WHERE id = ?", id);
   if (!a) fail(back, "ไม่พบทรัพย์สิน");
   const holderId = num(fd, "holder_id");

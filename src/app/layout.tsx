@@ -15,8 +15,8 @@ export const dynamic = "force-dynamic";
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const path = (await headers()).get("x-pathname") || "/";
-  // Login and printable documents render without the sidebar.
-  const bare = path.startsWith("/login") || /^\/members\/\d+\/acknowledgement/.test(path);
+  // Login, printable documents and the phone pages under /mobile (which bring their own layout) render without the sidebar.
+  const bare = path.startsWith("/login") || path === "/mobile" || path.startsWith("/mobile/") || /^\/members\/\d+\/acknowledgement/.test(path);
   const { lang, t } = await getI18n();
   let sidebar: React.ReactNode = null;
   if (!bare) {
