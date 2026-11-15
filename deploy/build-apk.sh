@@ -8,6 +8,8 @@
 # phones only accept updates signed with the same key.
 set -euo pipefail
 DOMAIN=${DOMAIN:-asset.rnpexpress.co.th}
+# The page the app opens: the phone pages by default; START_PATH=/ opens the full site instead.
+START_PATH=${START_PATH:-/mobile}
 CERT=${CERT:-/etc/ssl/rnp-assets/asset.crt}
 KEYSTORE=${KEYSTORE:-/etc/rnp-assets/android-release.jks}
 VERSION_CODE=${VERSION_CODE:-$(date +%y%m%d%H)}
@@ -40,7 +42,7 @@ fi
 
 W=$(mktemp -d)
 trap 'rm -rf "$W"' EXIT
-echo "==> build แอปเวอร์ชัน $VERSION_NAME สำหรับ https://$DOMAIN"
+echo "==> build แอปเวอร์ชัน $VERSION_NAME สำหรับ https://$DOMAIN$START_PATH"
 cp -r "$APP/res" "$W/res"
 mkdir -p "$W/res/raw" && cp "$CERT" "$W/res/raw/server.crt"
 cat > "$W/res/values/strings.xml" <<XML
@@ -48,6 +50,7 @@ cat > "$W/res/values/strings.xml" <<XML
 <resources>
     <string name="app_name">RNP Assets</string>
     <string name="base_url">https://$DOMAIN</string>
+    <string name="start_path">$START_PATH</string>
     <string name="download_unsupported">ดาวน์โหลดไฟล์ได้จากหน้าเว็บบนคอมพิวเตอร์</string>
     <string name="no_browser">ไม่พบเบราว์เซอร์สำหรับเข้าสู่ระบบ</string>
     <string name="cert_mismatch">ใบรับรองของเซิร์ฟเวอร์ไม่ตรงกับแอป กรุณาติดตั้งแอปเวอร์ชันล่าสุด</string>
@@ -86,6 +89,7 @@ IP=$(hostname -I | awk '{print $1}')
 cat <<MSG
 
 เสร็จแล้ว: แอปเวอร์ชัน $VERSION_NAME
+- เปิดหน้า:     https://$DOMAIN$START_PATH
 - ไฟล์:        $PUBLIC_DIR/rnp-assets.apk
 - ดาวน์โหลด:  http://$IP/rnp-assets.apk  หรือ https://$DOMAIN/rnp-assets.apk
 - กุญแจเซ็นแอป: $KEYSTORE (ต้องเก็บไว้ ใช้เซ็นทุกเวอร์ชันถัดไป)
