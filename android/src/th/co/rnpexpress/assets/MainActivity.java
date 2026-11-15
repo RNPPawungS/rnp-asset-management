@@ -37,6 +37,9 @@ import java.util.Arrays;
  * so the WebView accepts exactly that certificate (bundled in res/raw/server.crt) and nothing else.
  * Google does not allow sign-in inside a WebView, so sign-in runs in the phone's browser and comes
  * back through rnpassets://auth with a one-time token that only this install can redeem.
+ *
+ * The app opens the phone pages (/mobile by default, set by START_PATH in deploy/build-apk.sh)
+ * and stays in portrait.
  */
 public class MainActivity extends Activity {
     private static final int REQ_CAMERA = 1;
@@ -44,6 +47,7 @@ public class MainActivity extends Activity {
 
     private WebView web;
     private Uri base;
+    private String startPath;
     private byte[] pinnedSha256;
     private PermissionRequest pendingPermission;
     private ValueCallback<Uri[]> pendingFiles;
@@ -52,6 +56,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         base = Uri.parse(getString(R.string.base_url));
+        startPath = getString(R.string.start_path);
         pinnedSha256 = sha256(readPinnedCert());
 
         web = new WebView(this);
@@ -72,7 +77,7 @@ public class MainActivity extends Activity {
         });
 
         if (state != null) web.restoreState(state);
-        if (!handle(getIntent()) && state == null) web.loadUrl(base.toString() + "/");
+        if (!handle(getIntent()) && state == null) web.loadUrl(base.toString() + startPath);
     }
 
     @Override
@@ -94,14 +99,16 @@ public class MainActivity extends Activity {
         if (data == null || !"rnpassets".equals(data.getScheme())) return false;
         String token = data.getQueryParameter("t");
         String verifier = prefs().getString("verifier", null);
-        prefs().edit().remove("verifier").apply();
+        String next = prefs().getString("next", startPath);
+        prefs().edit().remove("verifier").remove("next").apply();
         if (token == null || verifier == null) {
-            web.loadUrl(base.toString() + "/login");
+            web.loadUrl(base.buildUpon().path("/login").appendQueryParameter("next", startPath).build().toString());
             return true;
         }
         web.loadUrl(base.buildUpon().path("/api/auth/app")
                 .appendQueryParameter("t", token)
-                .appendQueryParameter("v", verifier).build().toString());
+                .appendQueryParameter("v", verifier)
+                .appendQueryParameter("next", next).build().toString());
         return true;
     }
 
@@ -110,11 +117,13 @@ public class MainActivity extends Activity {
         byte[] raw = new byte[32];
         new SecureRandom().nextBytes(raw);
         String verifier = b64url(raw);
-        prefs().edit().putString("verifier", verifier).apply();
-        String challenge = b64url(sha256(verifier.getBytes()));
-        Uri.Builder b = base.buildUpon().path("/api/auth/google").appendQueryParameter("app", challenge);
+        // After sign-in, go back to the page that asked for it, or to the app's start page.
         String next = loginUrl.getQueryParameter("next");
-        if (next != null) b.appendQueryParameter("next", next);
+        if (next == null || !next.startsWith("/") || next.startsWith("//") || "/".equals(next)) next = startPath;
+        prefs().edit().putString("verifier", verifier).putString("next", next).apply();
+        String challenge = b64url(sha256(verifier.getBytes()));
+        Uri.Builder b = base.buildUpon().path("/api/auth/google").appendQueryParameter("app", challenge)
+                .appendQueryParameter("next", next);
         openExternal(b.build());
     }
 
@@ -161,7 +170,7 @@ public class MainActivity extends Activity {
                     + "<body style='font-family:sans-serif;text-align:center;padding:48px 24px;color:#3f3f46'>"
                     + "<p style='font-size:18px'>" + getString(R.string.offline_title) + "</p>"
                     + "<p style='font-size:14px'>" + getString(R.string.offline_body) + "</p>"
-                    + "<a href='" + base + "/' style='display:inline-block;margin-top:16px;padding:12px 24px;"
+                    + "<a href='" + base + startPath + "' style='display:inline-block;margin-top:16px;padding:12px 24px;"
                     + "border-radius:8px;background:#ea580c;color:#fff;text-decoration:none'>"
                     + getString(R.string.retry) + "</a></body></html>";
             view.loadDataWithBaseURL(null, html, "text/html", "utf-8", failingUrl);

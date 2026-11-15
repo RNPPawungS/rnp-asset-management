@@ -21,7 +21,9 @@ export async function GET(req: Request) {
   used.set(data.n, data.exp);
   const m = get<{ id: number; email: string; is_custodian: number }>("SELECT id, email, is_custodian FROM members WHERE id = ?", data.hu);
   if (!m || !canSignIn(m)) return NextResponse.redirect(`${base}/login?err=${encodeURIComponent("บัญชีนี้ไม่ได้รับอนุญาตให้เข้าใช้งาน")}`);
-  const res = NextResponse.redirect(`${base}/`);
+  // The app says where to land after sign-in (its start page, /mobile); only same-site paths.
+  const next = params.get("next") ?? "/";
+  const res = NextResponse.redirect(`${base}${next.startsWith("/") && !next.startsWith("//") ? next : "/"}`);
   res.cookies.set(SESSION_COOKIE, await createSession(m.id), {
     httpOnly: true, sameSite: "lax", path: "/", maxAge: SESSION_MAX_AGE, secure: base.startsWith("https"),
   });
