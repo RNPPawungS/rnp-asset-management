@@ -1,6 +1,7 @@
 import { all } from "@/lib/db";
 import { ASSET_STATUS, MEMBERS_SQL, personLabel } from "@/lib/util";
 import { Field } from "./ui";
+import { ScanInput } from "./scan-input";
 import { getI18n } from "@/lib/i18n/server";
 
 export async function AssetForm({ action, asset, tagIds = [] }: { action: (fd: FormData) => Promise<void>; asset?: any; tagIds?: number[] }) {
@@ -62,7 +63,7 @@ export async function AssetForm({ action, asset, tagIds = [] }: { action: (fd: F
         </select>
       </Field>
       <Field label={t("หมายเลขซีเรียล")}>
-        <input name="serial_number" defaultValue={asset?.serial_number ?? ""} className="input" />
+        <ScanInput name="serial_number" defaultValue={asset?.serial_number ?? ""} className="input" />
       </Field>
       <Field label={t("มูลค่า (บาท)")}>
         <input name="value" type="number" step="0.01" min="0" defaultValue={asset?.value ?? ""} className="input" />
