@@ -496,4 +496,7 @@ export const EN: Record<string, string> = {
   "เปิดเวอร์ชันเต็ม": "Open full version",
   "เวอร์ชันมือถือ": "Mobile version",
   "ส่องกล้องไปที่ป้าย QR บนทรัพย์สิน หรือพิมพ์รหัส": "Point the camera at the asset's QR label, or type its code",
+  "กรุณาเลือกจากรายชื่อ": "Please pick someone from the list",
+  "พิมพ์ชื่อหรือรหัสพนักงานเพื่อค้นหา": "Type a name or employee ID to search",
+  "ไม่พบรายชื่อที่ตรงกับ \"{q}\"": "No one matches \"{q}\"",
 };

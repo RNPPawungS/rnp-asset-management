@@ -1,4 +1,5 @@
 import { ConfirmButton } from "@/components/confirm-button";
+import { PersonPicker } from "@/components/person-picker";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { all, get } from "@/lib/db";
@@ -117,10 +118,7 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
             <h2 className="mb-3 font-semibold">{t("ผู้ถือครอง")}</h2>
             <form action={setHolder} className="space-y-2">
               <input type="hidden" name="asset_id" value={a.id} />
-              <select name="holder_id" className="input" defaultValue={a.holder_id ?? ""}>
-                <option value="">{t("— ไม่ระบุ —")}</option>
-                {holders.map((m) => <option key={m.id} value={m.id}>{person(m)}</option>)}
-              </select>
+              <PersonPicker name="holder_id" defaultValue={a.holder_id} emptyLabel={t("— ไม่ระบุ —")} options={holders.map((m) => ({ id: m.id, label: person(m) }))} />
               <button className="btn-primary w-full">{t("บันทึกผู้ถือครอง")}</button>
               <Link href="/members" className="block text-center text-xs text-zinc-500 hover:underline">{t("จัดการรายชื่อผู้ถือครอง")}</Link>
             </form>
@@ -131,10 +129,7 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
             {a.status === "available" && (
               <form action={assignCustody} className="space-y-2">
                 <input type="hidden" name="asset_id" value={a.id} />
-                <select name="member_id" className="input" required defaultValue="">
-                  <option value="" disabled>{t("เลือกจากรายชื่อผู้ดูแล")}</option>
-                  {custodians.map((m) => <option key={m.id} value={m.id}>{person(m)}</option>)}
-                </select>
+                <PersonPicker name="member_id" required placeholder={t("เลือกจากรายชื่อผู้ดูแล")} options={custodians.map((m) => ({ id: m.id, label: person(m) }))} />
                 <button className="btn-primary w-full">{t("มอบหมายให้ดูแล")}</button>
                 <Link href="/custodians" className="block text-center text-xs text-zinc-500 hover:underline">{t("จัดการรายชื่อผู้ดูแล")}</Link>
               </form>

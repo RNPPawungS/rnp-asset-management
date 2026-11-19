@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PersonPicker } from "@/components/person-picker";
 import { notFound } from "next/navigation";
 import { all, get } from "@/lib/db";
 import { MEMBERS_SQL, personLabel } from "@/lib/util";
@@ -100,10 +101,7 @@ export default async function MobileAsset({ params, searchParams }: { params: Pr
         <form action={setHolder} className="space-y-2">
           <input type="hidden" name="asset_id" value={a.id} />
           <input type="hidden" name="back" value={back} />
-          <select name="holder_id" className="input h-12 text-base" defaultValue={a.holder_id ?? ""}>
-            <option value="">{t("— ไม่ระบุ —")}</option>
-            {holders.map((m) => <option key={m.id} value={m.id}>{personLabel(m)}</option>)}
-          </select>
+          <PersonPicker name="holder_id" className="input h-12 text-base" large defaultValue={a.holder_id} emptyLabel={t("— ไม่ระบุ —")} options={holders.map((m) => ({ id: m.id, label: personLabel(m) }))} />
           <button className="btn-secondary w-full py-3 text-base">{t("บันทึกผู้ถือครอง")}</button>
         </form>
       </MSection>
@@ -113,10 +111,7 @@ export default async function MobileAsset({ params, searchParams }: { params: Pr
           <form action={assignCustody} className="space-y-2">
             <input type="hidden" name="asset_id" value={a.id} />
             <input type="hidden" name="back" value={back} />
-            <select name="member_id" className="input h-12 text-base" required defaultValue="">
-              <option value="" disabled>{t("เลือกจากรายชื่อผู้ดูแล")}</option>
-              {custodians.map((m) => <option key={m.id} value={m.id}>{personLabel(m)}</option>)}
-            </select>
+            <PersonPicker name="member_id" className="input h-12 text-base" large required placeholder={t("เลือกจากรายชื่อผู้ดูแล")} options={custodians.map((m) => ({ id: m.id, label: personLabel(m) }))} />
             <button className="btn-primary w-full py-3 text-base">🙋 {t("มอบหมายให้ดูแล")}</button>
           </form>
         )}
