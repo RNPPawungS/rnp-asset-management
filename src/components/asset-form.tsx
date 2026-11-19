@@ -16,7 +16,16 @@ export async function AssetForm({ action, asset, tagIds = [] }: { action: (fd: F
   return (
     <form action={action} className="card grid gap-5 p-4 sm:p-6 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
       {asset && <input type="hidden" name="id" value={asset.id} />}
-      <Field label={t("รหัสทรัพย์สิน RNP")} hint={asset ? t("รหัสในระบบ: {code}", { code: asset.code }) : t("รหัสในระบบ (AST-xxxxx) จะออกให้อัตโนมัติ")}>
+      {asset && (
+        <Field label={t("รหัสในระบบ *")} hint={t("ใช้ในลิงก์ QR ถ้าแก้แล้ว ป้าย QR ที่พิมพ์ด้วยรหัสเดิมยังสแกนเปิดได้ แต่ควรพิมพ์ป้ายใหม่")}>
+          <input
+            name="code" required defaultValue={asset.code} maxLength={40} pattern="[A-Za-z0-9][A-Za-z0-9._\-]*"
+            title={t("รหัสในระบบใช้ได้เฉพาะตัวอักษรภาษาอังกฤษ ตัวเลข และ - _ . (ไม่เกิน 40 ตัว)")}
+            className="input font-mono uppercase" autoComplete="off"
+          />
+        </Field>
+      )}
+      <Field label={t("รหัสทรัพย์สิน RNP")} hint={asset ? undefined : t("รหัสในระบบ (AST-xxxxx) จะออกให้อัตโนมัติ")}>
         <input name="rnp_code" defaultValue={asset?.rnp_code ?? ""} className="input font-mono" placeholder={t("เช่น RNP-IT-68-0001")} />
       </Field>
       <Field label={t("ชื่อทรัพย์สิน *")}>

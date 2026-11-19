@@ -300,6 +300,13 @@ export const EN: Record<string, string> = {
   "รหัสพนักงานมีในระบบแล้ว": "Employee ID already exists",
   // Messages from actions
   "รหัสทรัพย์สิน RNP \"{code}\" ถูกใช้กับทรัพย์สินอื่นแล้ว": "RNP asset code \"{code}\" is already used by another asset",
+  "รหัสทรัพย์สิน RNP \"{code}\" ซ้ำกับรหัสในระบบของทรัพย์สินอื่น": "RNP asset code \"{code}\" is another asset's system code",
+  "กรุณาระบุรหัสในระบบ": "Please enter the system code",
+  "รหัสในระบบใช้ได้เฉพาะตัวอักษรภาษาอังกฤษ ตัวเลข และ - _ . (ไม่เกิน 40 ตัว)": "The system code may only use English letters, digits and - _ . (up to 40 characters)",
+  "รหัสในระบบ \"{code}\" ถูกใช้กับทรัพย์สินอื่นแล้ว": "System code \"{code}\" is already used by another asset",
+  "เปลี่ยนรหัสในระบบจาก {from} เป็น {to}": "Changed the system code from {from} to {to}",
+  "รหัสในระบบ *": "System code *",
+  "ใช้ในลิงก์ QR ถ้าแก้แล้ว ป้าย QR ที่พิมพ์ด้วยรหัสเดิมยังสแกนเปิดได้ แต่ควรพิมพ์ป้ายใหม่": "Used in the QR link. After a change, QR labels printed with the old code still open this asset, but you should reprint them.",
   "ผู้ดูแลที่เลือกไม่อยู่ในรายชื่อผู้ดูแล": "The selected custodian is not in the custodian list",
   "กรุณาระบุชื่อทรัพย์สิน": "Please enter the asset name",
   "บันทึกทรัพย์สินแล้ว": "Asset saved",

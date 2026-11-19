@@ -136,8 +136,24 @@ export function logActivity(a: {
   );
 }
 
+/** True when `code` is free to use as a system code: not another asset's code or RNP code, nor an old code kept for printed labels. */
+export function assetCodeFree(code: string, exceptId = 0) {
+  return !get(
+    `SELECT 1 FROM assets WHERE id != ? AND (upper(code) = upper(?) OR upper(rnp_code) = upper(?))
+     UNION ALL SELECT 1 FROM asset_code_aliases WHERE asset_id != ? AND code = ?`,
+    exceptId, code, code, exceptId, code,
+  );
+}
+
+/** The next AST-xxxxx code: one past the highest AST number in use (codes may have been edited by hand). */
 export function nextAssetCode() {
-  const row = get<{ code: string }>("SELECT code FROM assets ORDER BY id DESC LIMIT 1");
-  const n = row ? parseInt(row.code.replace(/\D/g, ""), 10) + 1 : 1;
-  return "AST-" + String(n).padStart(5, "0");
+  const row = get<{ n: number | null }>(
+    `SELECT MAX(CAST(substr(code, 5) AS INTEGER)) n FROM (
+       SELECT code FROM assets UNION ALL SELECT code FROM asset_code_aliases
+     ) WHERE upper(code) GLOB 'AST-[0-9]*'`,
+  );
+  for (let n = (row?.n ?? 0) + 1; ; n++) {
+    const code = "AST-" + String(n).padStart(5, "0");
+    if (assetCodeFree(code)) return code;
+  }
 }
