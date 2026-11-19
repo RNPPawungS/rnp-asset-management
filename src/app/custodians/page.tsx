@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PersonPicker } from "@/components/person-picker";
 import { ListTools } from "@/components/list-tools";
 import { all } from "@/lib/db";
 import { Empty, Field, Flash, PageHeader } from "@/components/ui";
@@ -59,10 +60,7 @@ export default async function Custodians({ searchParams }: { searchParams: Promi
           {others.length > 0 && (
             <form action={addCustodian} className="card space-y-3 p-5">
               <h2 className="font-semibold">{t("เพิ่มจากผู้ถือครองที่มีอยู่")}</h2>
-              <select name="member_id" required className="input" defaultValue="">
-                <option value="" disabled>{t("เลือกผู้ถือครอง")}</option>
-                {others.map((m) => <option key={m.id} value={m.id}>{personLabel(m)}</option>)}
-              </select>
+              <PersonPicker name="member_id" required placeholder={t("เลือกผู้ถือครอง")} options={others.map((m) => ({ id: m.id, label: personLabel(m) }))} />
               <button className="btn-primary w-full">{t("เพิ่มเป็นผู้ดูแล")}</button>
             </form>
           )}

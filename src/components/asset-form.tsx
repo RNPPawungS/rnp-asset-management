@@ -1,4 +1,5 @@
 import { all } from "@/lib/db";
+import { PersonPicker } from "@/components/person-picker";
 import { ASSET_STATUS, MEMBERS_SQL, personLabel } from "@/lib/util";
 import { Field } from "./ui";
 import { ScanInput } from "./scan-input";
@@ -50,19 +51,13 @@ export async function AssetForm({ action, asset, tagIds = [] }: { action: (fd: F
         </select>
       </Field>
       <Field label={t("ผู้ถือครอง")} hint={t("ผู้ที่ใช้งานหรือครอบครองทรัพย์สินนี้ (เมนูข้อมูลหลัก > ผู้ถือครอง)")}>
-        <select name="holder_id" defaultValue={asset?.holder_id ?? ""} className="input">
-          <option value="">{t("— ไม่ระบุ —")}</option>
-          {holders.map((m) => <option key={m.id} value={m.id}>{person(m)}</option>)}
-        </select>
+        <PersonPicker name="holder_id" defaultValue={asset?.holder_id} emptyLabel={t("— ไม่ระบุ —")} options={holders.map((m) => ({ id: m.id, label: person(m) }))} />
       </Field>
       <Field
         label={t("ผู้ดูแล")}
         hint={locked ? t("ทรัพย์สินถูกยืมผ่านการจองอยู่ เปลี่ยนได้หลังเช็คอินคืน") : t("เลือกจากรายชื่อผู้ดูแล (เมนูข้อมูลหลัก > รายชื่อผู้ดูแล)")}
       >
-        <select name="custodian_id" defaultValue={asset?.custodian_id ?? ""} className="input" disabled={locked}>
-          <option value="">{t("— ไม่มีผู้ดูแล —")}</option>
-          {custodians.map((m) => <option key={m.id} value={m.id}>{person(m)}</option>)}
-        </select>
+        <PersonPicker name="custodian_id" defaultValue={asset?.custodian_id} emptyLabel={t("— ไม่มีผู้ดูแล —")} disabled={locked} options={custodians.map((m) => ({ id: m.id, label: person(m) }))} />
       </Field>
       <Field label={t("สถานะ")} hint={locked ? undefined : t("ถ้าเลือกผู้ดูแล สถานะจะเป็น \"มีผู้ดูแล\" อัตโนมัติ")}>
         <select name="status" defaultValue={asset && !["in_custody", "checked_out"].includes(asset.status) ? asset.status : "available"} className="input" disabled={locked}>

@@ -1,5 +1,6 @@
 import { all } from "@/lib/db";
-import { currentUser, nowLocal } from "@/lib/util";
+import { PersonPicker } from "@/components/person-picker";
+import { currentUser, MEMBERS_SQL, nowLocal, personLabel } from "@/lib/util";
 import { Field, Flash, PageHeader } from "@/components/ui";
 import { createBooking } from "../../actions";
 import { getI18n } from "@/lib/i18n/server";
@@ -14,7 +15,7 @@ export default async function NewBooking({ searchParams }: { searchParams: Promi
   const sp = await searchParams;
   const { t } = await getI18n();
   const me = await currentUser();
-  const members = all<any>("SELECT * FROM members ORDER BY name");
+  const members = all<any>(`${MEMBERS_SQL} ORDER BY m.name`);
   const assets = all<any>("SELECT * FROM assets WHERE status != 'retired' ORDER BY title");
   const start = nowLocal().slice(0, 11) + "09:00";
   return (
@@ -24,9 +25,7 @@ export default async function NewBooking({ searchParams }: { searchParams: Promi
       <form action={createBooking} className="card grid gap-5 p-4 sm:p-6 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
         <div className="col-span-full"><Field label={t("ชื่อการจอง *")}><input name="name" required className="input" placeholder={t("เช่น ถ่ายทำงานสัมมนาประจำปี")} /></Field></div>
         <Field label={t("ผู้ยืม")}>
-          <select name="custodian_id" defaultValue={me.id} className="input">
-            {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-          </select>
+          <PersonPicker name="custodian_id" defaultValue={me.id} options={members.map((m) => ({ id: m.id, label: personLabel(m) }))} />
         </Field>
         <Field label={t("เริ่ม *")}><input type="datetime-local" name="start_at" required defaultValue={start} className="input" /></Field>
         <Field label={t("สิ้นสุด *")}><input type="datetime-local" name="end_at" required defaultValue={plusDays(start, 1).slice(0, 11) + "18:00"} className="input" /></Field>

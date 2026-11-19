@@ -1,7 +1,8 @@
 import Link from "next/link";
+import { PersonPicker } from "@/components/person-picker";
 import { notFound } from "next/navigation";
 import { all, get } from "@/lib/db";
-import { bookingDisplayStatus } from "@/lib/util";
+import { bookingDisplayStatus, MEMBERS_SQL, personLabel } from "@/lib/util";
 import { getI18n } from "@/lib/i18n/server";
 import { AssetStatus, BookingStatus, Field, Flash, Thumb } from "@/components/ui";
 import { bookingAddAssets, bookingRemoveAsset, bookingTransition, updateBooking } from "../../actions";
@@ -34,7 +35,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const available = editable
     ? all<any>("SELECT * FROM assets WHERE status != 'retired' AND id NOT IN (SELECT asset_id FROM booking_assets WHERE booking_id=?) ORDER BY title", b.id)
     : [];
-  const members = all<any>("SELECT * FROM members ORDER BY name");
+  const members = all<any>(`${MEMBERS_SQL} ORDER BY m.name`);
   const status = bookingDisplayStatus(b);
 
   return (
@@ -109,9 +110,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
               <input type="hidden" name="id" value={b.id} />
               <Field label={t("ชื่อ")}><input name="name" defaultValue={b.name} className="input" /></Field>
               <Field label={t("ผู้ยืม")}>
-                <select name="custodian_id" defaultValue={b.custodian_id ?? ""} className="input">
-                  {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-                </select>
+                <PersonPicker name="custodian_id" defaultValue={b.custodian_id} options={members.map((m) => ({ id: m.id, label: personLabel(m) }))} />
               </Field>
               <Field label={t("เริ่ม")}><input type="datetime-local" name="start_at" defaultValue={b.start_at} className="input" /></Field>
               <Field label={t("สิ้นสุด")}><input type="datetime-local" name="end_at" defaultValue={b.end_at} className="input" /></Field>
