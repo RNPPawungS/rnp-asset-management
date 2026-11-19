@@ -54,6 +54,11 @@ CREATE TABLE IF NOT EXISTS assets (
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+-- Earlier system codes of assets whose code was edited, so QR labels printed with the old code still open the asset.
+CREATE TABLE IF NOT EXISTS asset_code_aliases (
+  code TEXT PRIMARY KEY COLLATE NOCASE,
+  asset_id INTEGER NOT NULL REFERENCES assets(id) ON DELETE CASCADE
+);
 CREATE TABLE IF NOT EXISTS asset_tags (
   asset_id INTEGER NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
   tag_id INTEGER NOT NULL REFERENCES tags(id) ON DELETE CASCADE,

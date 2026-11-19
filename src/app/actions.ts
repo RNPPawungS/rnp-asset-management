@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
-import { db, all, get, run, logActivity, nextAssetCode, UPLOAD_DIR } from "@/lib/db";
+import { db, all, get, run, logActivity, nextAssetCode, assetCodeFree, UPLOAD_DIR } from "@/lib/db";
 import { currentUser, str, num, ASSET_STATUS, DOC_EXTS } from "@/lib/util";
 import { canSignIn, devLoginEnabled } from "@/lib/auth";
 import { createSession, SESSION_COOKIE, SESSION_MAX_AGE } from "@/lib/session";
@@ -66,6 +66,22 @@ function checkRnpCode(rnp: string, back: string, exceptId = 0) {
   if (rnp && get("SELECT 1 FROM assets WHERE rnp_code = ? AND id != ?", rnp, exceptId)) {
     fail(back, `รหัสทรัพย์สิน RNP "${rnp}" ถูกใช้กับทรัพย์สินอื่นแล้ว`);
   }
+  // QR labels open an asset by either code, so an RNP code must not be another asset's system code.
+  if (rnp && get("SELECT 1 FROM assets WHERE upper(code) = upper(?) AND id != ?", rnp, exceptId)) {
+    fail(back, `รหัสทรัพย์สิน RNP "${rnp}" ซ้ำกับรหัสในระบบของทรัพย์สินอื่น`);
+  }
+}
+
+/**
+ * A system code typed on the edit form: required, short, no spaces or characters that break a QR
+ * link (/ ? # %), and unique across system codes, RNP codes and old codes kept for printed labels.
+ */
+function checkSystemCode(code: string, back: string, exceptId: number) {
+  if (!code) fail(back, "กรุณาระบุรหัสในระบบ");
+  if (code.length > 40 || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(code)) {
+    fail(back, "รหัสในระบบใช้ได้เฉพาะตัวอักษรภาษาอังกฤษ ตัวเลข และ - _ . (ไม่เกิน 40 ตัว)");
+  }
+  if (!assetCodeFree(code, exceptId)) fail(back, `รหัสในระบบ "${code}" ถูกใช้กับทรัพย์สินอื่นแล้ว`);
 }
 
 /** The custodian picked on the asset form must be someone in the custodian list. */
@@ -113,6 +129,8 @@ export async function updateAsset(fd: FormData) {
   if (!title) fail(back, "กรุณาระบุชื่อทรัพย์สิน");
   const rnp = str(fd, "rnp_code");
   checkRnpCode(rnp, back, id);
+  const code = fd.has("code") ? str(fd, "code").toUpperCase() : before.code;
+  if (code !== before.code) checkSystemCode(code, back, id);
   const image = (await saveImage(fd)) ?? (fd.get("remove_image") ? null : before.image);
 
   // While checked out through a booking, custody and status are owned by the booking.
@@ -123,12 +141,22 @@ export async function updateAsset(fd: FormData) {
   }
   const locationId = num(fd, "location_id");
   const holderId = num(fd, "holder_id");
-  run(
-    `UPDATE assets SET rnp_code=?,title=?,description=?,category_id=?,location_id=?,custodian_id=?,holder_id=?,serial_number=?,value=?,purchase_date=?,image=?,status=?,updated_at=datetime('now') WHERE id=?`,
-    rnp || null, title, str(fd, "description"), num(fd, "category_id"), locationId, custodianId, holderId,
-    str(fd, "serial_number"), num(fd, "value"), str(fd, "purchase_date") || null, image, status, id,
-  );
+  db.transaction(() => {
+    if (code !== before.code) {
+      // Keep the old code so QR labels already printed with it still open this asset.
+      run("DELETE FROM asset_code_aliases WHERE code = ?", code);
+      run("INSERT OR REPLACE INTO asset_code_aliases (code, asset_id) VALUES (?, ?)", before.code, id);
+    }
+    run(
+      `UPDATE assets SET code=?,rnp_code=?,title=?,description=?,category_id=?,location_id=?,custodian_id=?,holder_id=?,serial_number=?,value=?,purchase_date=?,image=?,status=?,updated_at=datetime('now') WHERE id=?`,
+      code, rnp || null, title, str(fd, "description"), num(fd, "category_id"), locationId, custodianId, holderId,
+      str(fd, "serial_number"), num(fd, "value"), str(fd, "purchase_date") || null, image, status, id,
+    );
+  })();
   setTags(id, fd);
+  if (code !== before.code) {
+    logActivity({ assetId: id, actorId: me.id, type: "updated", message: `เปลี่ยนรหัสในระบบจาก ${before.code} เป็น ${code}` });
+  }
   if (before.location_id !== locationId) {
     const loc = locationId ? get<{ name: string }>("SELECT name FROM locations WHERE id=?", locationId)?.name : "ไม่ระบุ";
     logActivity({ assetId: id, actorId: me.id, type: "location", message: `ย้ายสถานที่ไปที่ ${loc}` });
