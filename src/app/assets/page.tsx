@@ -95,7 +95,6 @@ export default async function Assets({ searchParams }: { searchParams: Promise<R
                 <th className="th">{t("หมวดหมู่")}</th>
                 <th className="th">{t("สถานที่")}</th>
                 <th className="th">{t("ผู้ถือครอง")}</th>
-                <th className="th">{t("ผู้ดูแล / ผู้ยืม")}</th>
                 <th className="th">{t("แท็ก")}</th>
                 <th className="th text-right">{t("มูลค่า")}</th>
               </tr>
@@ -123,7 +122,6 @@ export default async function Assets({ searchParams }: { searchParams: Promise<R
                   <td className="td"><CategoryBadge name={a.cat} color={a.color} /></td>
                   <td className="td">{a.loc ?? "-"}</td>
                   <td className="td" data-v={a.holder ?? ""}>{a.holder ?? "-"}{a.holder_code && <div className="font-mono text-xs text-zinc-400">{a.holder_code}</div>}</td>
-                  <td className="td" data-v={a.custodian ?? ""}>{a.custodian ?? "-"}{a.custodian_code && <div className="font-mono text-xs text-zinc-400">{a.custodian_code}</div>}</td>
                   <td className="td text-xs" data-vs={a.tag_list ?? ""}>{a.tags ?? "-"}</td>
                   <td className="td text-right" data-s={a.value ?? ""}>{fmtMoney(a.value)}</td>
                 </tr>
