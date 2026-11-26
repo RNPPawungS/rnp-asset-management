@@ -15,6 +15,7 @@ const groups: { title?: string; items: Item[] }[] = [
       { href: "/services", label: "ค่าบริการ", icon: "🧾" },
       { href: "/bookings", label: "การจอง / ยืม-คืน", icon: "📅" },
       { href: "/scan", label: "สแกน QR", icon: "📷" },
+      { href: "/app", label: "แอป Android", icon: "📱" },
     ],
   },
   {

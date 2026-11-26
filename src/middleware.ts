@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE, verify } from "@/lib/session";
 
-const PUBLIC = ["/login", "/api/auth/"];
+// /api/app/ is the Android app's API: it signs in with its own bearer token (lib/appauth), not the cookie.
+const PUBLIC = ["/login", "/api/auth/", "/api/app/"];
 
 /** The address users see, which differs from req.url when running behind nginx. */
 function origin(req: NextRequest) {

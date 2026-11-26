@@ -1,32 +1,33 @@
 #!/usr/bin/env bash
-# Builds the Android app (APK) on this server and publishes it for phones to download.
+# Builds the native Android app (APK) on this server and publishes it for phones to download.
 #
 #   sudo bash deploy/build-apk.sh
 #
-# The app opens https://$DOMAIN and trusts only this server's certificate, so run it again after
-# renewing the certificate. The signing key is created once in /etc/rnp-assets and must be kept:
-# phones only accept updates signed with the same key.
+# The app talks to https://$DOMAIN/api/app/* and trusts this server's certificate (bundled into
+# the app), so run it again after renewing the certificate. Phones sign in by scanning the QR on
+# the web's "แอป Android" page (/app). The signing key is created once in /etc/rnp-assets and must
+# be kept: phones only accept updates signed with the same key.
 set -euo pipefail
 DOMAIN=${DOMAIN:-asset.rnpexpress.co.th}
-# The page the app opens: the phone pages by default; START_PATH=/ opens the full site instead.
-START_PATH=${START_PATH:-/mobile}
 CERT=${CERT:-/etc/ssl/rnp-assets/asset.crt}
 KEYSTORE=${KEYSTORE:-/etc/rnp-assets/android-release.jks}
 VERSION_CODE=${VERSION_CODE:-$(date +%y%m%d%H)}
-VERSION_NAME=${VERSION_NAME:-1.0.$VERSION_CODE}
-PUBLIC_DIR=/var/www/rnp-assets
+VERSION_NAME=${VERSION_NAME:-2.0.$VERSION_CODE}
+PUBLIC_DIR=${PUBLIC_DIR:-/var/www/rnp-assets}
 SRC=$(cd "$(dirname "$0")/.." && pwd)
 APP=$SRC/android
 SDK=/usr/lib/android-sdk
 TOOLS=$SDK/build-tools/debian
 JAR=$SDK/platforms/android-23/android.jar
+# ZXing reads the QR codes from the camera (Debian package libzxing-core-java).
+ZXING=${ZXING:-/usr/share/java/core.jar}
 
 [ "$(id -u)" = 0 ] || { echo "กรุณารันด้วย sudo" >&2; exit 1; }
 [ -f "$CERT" ] || { echo "ไม่พบใบรับรอง $CERT (รัน deploy/selfsigned.sh ก่อน)" >&2; exit 1; }
 
-if [ ! -f "$JAR" ] || ! command -v javac >/dev/null || [ ! -x "$TOOLS/dx" ]; then
+if [ ! -f "$JAR" ] || ! command -v javac >/dev/null || [ ! -x "$TOOLS/dx" ] || [ ! -f "$ZXING" ]; then
   echo "==> ติดตั้งเครื่องมือ build Android"
-  DEBIAN_FRONTEND=noninteractive apt-get install -y -q android-sdk-platform-23 aapt apksigner zipalign dalvik-exchange default-jdk-headless
+  DEBIAN_FRONTEND=noninteractive apt-get install -y -q android-sdk-platform-23 aapt apksigner zipalign dalvik-exchange default-jdk-headless libzxing-core-java
 fi
 
 if [ ! -f "$KEYSTORE" ]; then
@@ -42,7 +43,7 @@ fi
 
 W=$(mktemp -d)
 trap 'rm -rf "$W"' EXIT
-echo "==> build แอปเวอร์ชัน $VERSION_NAME สำหรับ https://$DOMAIN$START_PATH"
+echo "==> build แอปเวอร์ชัน $VERSION_NAME สำหรับ https://$DOMAIN"
 cp -r "$APP/res" "$W/res"
 mkdir -p "$W/res/raw" && cp "$CERT" "$W/res/raw/server.crt"
 cat > "$W/res/values/strings.xml" <<XML
@@ -50,13 +51,6 @@ cat > "$W/res/values/strings.xml" <<XML
 <resources>
     <string name="app_name">RNP Assets</string>
     <string name="base_url">https://$DOMAIN</string>
-    <string name="start_path">$START_PATH</string>
-    <string name="download_unsupported">ดาวน์โหลดไฟล์ได้จากหน้าเว็บบนคอมพิวเตอร์</string>
-    <string name="no_browser">ไม่พบเบราว์เซอร์สำหรับเข้าสู่ระบบ</string>
-    <string name="cert_mismatch">ใบรับรองของเซิร์ฟเวอร์ไม่ตรงกับแอป กรุณาติดตั้งแอปเวอร์ชันล่าสุด</string>
-    <string name="offline_title">เชื่อมต่อระบบไม่ได้</string>
-    <string name="offline_body">ตรวจว่าเชื่อมต่อ Wi-Fi ของบริษัทหรือ VPN อยู่</string>
-    <string name="retry">ลองอีกครั้ง</string>
 </resources>
 XML
 sed -e "s/android:versionCode=\"[0-9]*\"/android:versionCode=\"$VERSION_CODE\"/" \
@@ -69,9 +63,9 @@ final class BuildInfo { static final String VERSION = "$VERSION_NAME"; }
 JAVA
 
 "$TOOLS/aapt" package -f -m -J "$W/gen" -M "$W/AndroidManifest.xml" -S "$W/res" -I "$JAR" -F "$W/app.unsigned.apk"
-javac -nowarn -source 8 -target 8 -Xlint:-options -bootclasspath "$JAR" -d "$W/classes" \
+javac -nowarn -source 8 -target 8 -Xlint:-options -encoding UTF-8 -bootclasspath "$JAR" -classpath "$ZXING" -d "$W/classes" \
   $(find "$W/src" "$W/gen" -name '*.java')
-"$TOOLS/dx" --dex --min-sdk-version=24 --output="$W/classes.dex" "$W/classes"
+"$TOOLS/dx" --dex --min-sdk-version=24 --output="$W/classes.dex" "$W/classes" "$ZXING"
 (cd "$W" && "$TOOLS/aapt" add app.unsigned.apk classes.dex >/dev/null)
 "$TOOLS/zipalign" -f -p 4 "$W/app.unsigned.apk" "$W/app.aligned.apk"
 apksigner sign --ks "$KEYSTORE" --ks-key-alias rnp-assets --ks-pass "file:${KEYSTORE%.jks}.pass" \
@@ -89,7 +83,7 @@ IP=$(hostname -I | awk '{print $1}')
 cat <<MSG
 
 เสร็จแล้ว: แอปเวอร์ชัน $VERSION_NAME
-- เปิดหน้า:     https://$DOMAIN$START_PATH
+- เชื่อมต่อแอป: เปิด https://$DOMAIN/app บนคอมพิวเตอร์ แล้วสแกน QR ด้วยแอป
 - ไฟล์:        $PUBLIC_DIR/rnp-assets.apk
 - ดาวน์โหลด:  http://$IP/rnp-assets.apk  หรือ https://$DOMAIN/rnp-assets.apk
 - กุญแจเซ็นแอป: $KEYSTORE (ต้องเก็บไว้ ใช้เซ็นทุกเวอร์ชันถัดไป)

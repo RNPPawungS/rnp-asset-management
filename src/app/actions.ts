@@ -11,9 +11,20 @@ import { currentUser, str, num, ASSET_STATUS, DOC_EXTS } from "@/lib/util";
 import { canSignIn, devLoginEnabled } from "@/lib/auth";
 import { createSession, SESSION_COOKIE, SESSION_MAX_AGE } from "@/lib/session";
 import { saveImportResult, type ImportRow } from "@/lib/import-results";
+import { OpError, addNoteOp, assignCustodyOp, bookingTransitionOp, conflicts, memberName, releaseCustodyOp, setHolderOp } from "@/lib/ops";
 
 function fail(to: string, msg: string): never {
   redirect(`${to}${to.includes("?") ? "&" : "?"}err=${encodeURIComponent(msg)}`);
+}
+
+/** Runs a shared change from lib/ops; a refused change goes back to the form with its reason. */
+function attempt<T>(back: string, op: () => T): T {
+  try {
+    return op();
+  } catch (e) {
+    if (e instanceof OpError) fail(back, e.message);
+    throw e;
+  }
 }
 
 /** Where to return after a form: a same-site path from the form's "back" field (the mobile pages send one), else `fallback`. */
@@ -37,10 +48,6 @@ async function saveImage(fd: FormData): Promise<string | null> {
   return name;
 }
 
-function memberName(id: number | null) {
-  if (!id) return "-";
-  return get<{ name: string }>("SELECT name FROM members WHERE id = ?", id)?.name ?? "-";
-}
 
 function setTags(assetId: number, fd: FormData) {
   run("DELETE FROM asset_tags WHERE asset_id = ?", assetId);
@@ -184,35 +191,23 @@ export async function deleteAsset(fd: FormData) {
 export async function addNote(fd: FormData) {
   const me = await currentUser();
   const id = Number(fd.get("asset_id"));
-  const note = str(fd, "note");
-  if (note) logActivity({ assetId: id, actorId: me.id, type: "note", message: note });
-  done(backTo(fd, `/assets/${id}`));
+  const back = backTo(fd, `/assets/${id}`);
+  attempt(back, () => addNoteOp(me.id, id, str(fd, "note")));
+  done(back);
 }
 
 export async function assignCustody(fd: FormData) {
   const me = await currentUser();
   const id = Number(fd.get("asset_id"));
-  const memberId = num(fd, "member_id");
   const back = backTo(fd, `/assets/${id}`);
-  const a = get<any>("SELECT * FROM assets WHERE id = ?", id);
-  if (!a) fail(back, "ไม่พบทรัพย์สิน");
-  if (!memberId) fail(back, "กรุณาเลือกผู้ดูแล");
-  if (!get("SELECT 1 FROM members WHERE id = ? AND is_custodian = 1", memberId)) fail(back, "ผู้ดูแลที่เลือกไม่อยู่ในรายชื่อผู้ดูแล");
-  if (a.status !== "available") fail(back, `ไม่สามารถมอบหมายได้ เพราะสถานะปัจจุบันคือ "${ASSET_STATUS[a.status].label}"`);
-  run("UPDATE assets SET custodian_id=?, status='in_custody', updated_at=datetime('now') WHERE id=?", memberId, id);
-  logActivity({ assetId: id, actorId: me.id, type: "custody", message: `มอบหมายให้ ${memberName(memberId)} ดูแล` });
-  done(back, "มอบหมายผู้ดูแลแล้ว");
+  done(back, attempt(back, () => assignCustodyOp(me.id, id, num(fd, "member_id"))));
 }
 
 export async function releaseCustody(fd: FormData) {
   const me = await currentUser();
   const id = Number(fd.get("asset_id"));
   const back = backTo(fd, `/assets/${id}`);
-  const a = get<any>("SELECT * FROM assets WHERE id = ?", id);
-  if (!a || a.status !== "in_custody") fail(back, "ทรัพย์สินนี้ไม่ได้อยู่ในความดูแลของใคร");
-  run("UPDATE assets SET custodian_id=NULL, status='available', updated_at=datetime('now') WHERE id=?", id);
-  logActivity({ assetId: id, actorId: me.id, type: "release", message: `รับคืนจาก ${memberName(a.custodian_id)}` });
-  done(back, "รับคืนทรัพย์สินแล้ว");
+  done(back, attempt(back, () => releaseCustodyOp(me.id, id)));
 }
 
 /** Bulk import from CSV: title,description,category,location,serial_number,value,purchase_date,rnp_code,holder_code */
@@ -279,16 +274,6 @@ function parseCsv(text: string): string[][] {
 
 /* ---------------- bookings ---------------- */
 
-function conflicts(bookingId: number, startAt: string, endAt: string) {
-  return all<{ title: string; booking: string }>(
-    `SELECT a.title, b.name AS booking FROM booking_assets ba
-       JOIN booking_assets other ON other.asset_id = ba.asset_id AND other.booking_id != ba.booking_id
-       JOIN bookings b ON b.id = other.booking_id AND b.status IN ('reserved','ongoing')
-       JOIN assets a ON a.id = ba.asset_id
-     WHERE ba.booking_id = ? AND b.start_at < ? AND b.end_at > ?`,
-    bookingId, endAt, startAt,
-  );
-}
 
 export async function createBooking(fd: FormData) {
   const me = await currentUser();
@@ -352,56 +337,12 @@ export async function bookingTransition(fd: FormData) {
   const id = Number(fd.get("booking_id"));
   const action = str(fd, "action");
   const back = backTo(fd, `/bookings/${id}`);
-  const b = get<any>("SELECT * FROM bookings WHERE id=?", id);
-  if (!b) fail("/bookings", "ไม่พบการจอง");
-  const assets = all<any>("SELECT a.* FROM assets a JOIN booking_assets ba ON ba.asset_id=a.id WHERE ba.booking_id=?", id);
-  const custodian = memberName(b.custodian_id);
-
-  if (action === "reserve") {
-    if (b.status !== "draft") fail(back, "ยืนยันการจองได้เฉพาะสถานะร่าง");
-    if (!assets.length) fail(back, "กรุณาเพิ่มทรัพย์สินก่อนยืนยันการจอง");
-    if (!b.custodian_id) fail(back, "กรุณาระบุผู้ยืมก่อนยืนยันการจอง");
-    const c = conflicts(id, b.start_at, b.end_at);
-    if (c.length) fail(back, `ทรัพย์สินถูกจองในช่วงเวลาเดียวกันแล้ว: ${c.map((x) => `${x.title} (${x.booking})`).join(", ")}`);
-    run("UPDATE bookings SET status='reserved' WHERE id=?", id);
-    for (const a of assets) logActivity({ assetId: a.id, bookingId: id, actorId: me.id, type: "booking", message: `ถูกจองใน "${b.name}" โดย ${custodian}` });
-    done(back, "ยืนยันการจองแล้ว");
-  }
-  if (action === "checkout") {
-    if (b.status !== "reserved") fail(back, "เช็คเอาท์ได้เฉพาะการจองที่ยืนยันแล้ว");
-    const blocked = assets.filter((a) => a.status !== "available");
-    if (blocked.length) fail(back, `ทรัพย์สินยังไม่พร้อมให้ยืม: ${blocked.map((a) => `${a.title} (${ASSET_STATUS[a.status].label})`).join(", ")}`);
-    db.transaction(() => {
-      run("UPDATE bookings SET status='ongoing' WHERE id=?", id);
-      for (const a of assets) {
-        run("UPDATE assets SET status='checked_out', custodian_id=?, updated_at=datetime('now') WHERE id=?", b.custodian_id, a.id);
-        logActivity({ assetId: a.id, bookingId: id, actorId: me.id, type: "checkout", message: `เช็คเอาท์ให้ ${custodian} (การจอง "${b.name}")` });
-      }
-    })();
-    done(back, "เช็คเอาท์เรียบร้อย");
-  }
-  if (action === "checkin") {
-    if (b.status !== "ongoing") fail(back, "เช็คอินได้เฉพาะการจองที่กำลังยืม");
-    db.transaction(() => {
-      run("UPDATE bookings SET status='completed' WHERE id=?", id);
-      for (const a of assets) {
-        if (a.status !== "checked_out") continue;
-        run("UPDATE assets SET status='available', custodian_id=NULL, updated_at=datetime('now') WHERE id=?", a.id);
-        logActivity({ assetId: a.id, bookingId: id, actorId: me.id, type: "checkin", message: `เช็คอินคืนจาก ${custodian} (การจอง "${b.name}")` });
-      }
-    })();
-    done(back, "รับคืนครบแล้ว การจองเสร็จสิ้น");
-  }
-  if (action === "cancel") {
-    if (!["draft", "reserved"].includes(b.status)) fail(back, "ยกเลิกได้เฉพาะการจองที่ยังไม่เริ่มยืม");
-    run("UPDATE bookings SET status='cancelled' WHERE id=?", id);
-    done(back, "ยกเลิกการจองแล้ว");
-  }
+  if (!get("SELECT 1 FROM bookings WHERE id=?", id)) fail("/bookings", "ไม่พบการจอง");
   if (action === "delete") {
     run("DELETE FROM bookings WHERE id=?", id);
     done("/bookings", "ลบการจองแล้ว");
   }
-  fail(back, "คำสั่งไม่ถูกต้อง");
+  done(back, attempt(back, () => bookingTransitionOp(me.id, id, action)));
 }
 
 /* ---------------- master data (ข้อมูลหลัก) ----------------
@@ -654,14 +595,7 @@ export async function setHolder(fd: FormData) {
   const me = await currentUser();
   const id = Number(fd.get("asset_id"));
   const back = backTo(fd, `/assets/${id}`);
-  const a = get<any>("SELECT * FROM assets WHERE id = ?", id);
-  if (!a) fail(back, "ไม่พบทรัพย์สิน");
-  const holderId = num(fd, "holder_id");
-  if (holderId && !get("SELECT 1 FROM members WHERE id = ?", holderId)) fail(back, "ไม่พบผู้ถือครองที่เลือก");
-  if (a.holder_id === holderId) done(back, "บันทึกแล้ว");
-  run("UPDATE assets SET holder_id=?, updated_at=datetime('now') WHERE id=?", holderId, id);
-  logActivity({ assetId: id, actorId: me.id, type: "custody", message: holderId ? `เปลี่ยนผู้ถือครองเป็น ${memberName(holderId)}` : `ยกเลิกผู้ถือครอง (เดิม ${memberName(a.holder_id)})` });
-  done(back, "บันทึกผู้ถือครองแล้ว");
+  done(back, attempt(back, () => setHolderOp(me.id, id, num(fd, "holder_id"))));
 }
 
 /** Custodians (ผู้ดูแล) are Administrators; anyone outside the custodian list is at most Staff. */
@@ -788,4 +722,13 @@ export async function deleteService(fd: FormData) {
   for (const d of all<{ file: string | null }>("SELECT file FROM service_docs WHERE service_id = ?", id)) dropFile(d.file);
   run("DELETE FROM recurring_services WHERE id = ?", id);
   done("/services", "ลบรายการค่าบริการแล้ว");
+}
+
+/* ---------------- Android app ---------------- */
+
+/** Signs a paired phone out of the app (แอป Android page); its token stops working at once. */
+export async function revokeAppDevice(fd: FormData) {
+  await currentUser();
+  run("UPDATE app_devices SET revoked_at = datetime('now') WHERE id = ? AND revoked_at IS NULL", num(fd, "id"));
+  done("/app", "ยกเลิกการเชื่อมต่อมือถือแล้ว");
 }
