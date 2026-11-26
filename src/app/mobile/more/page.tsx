@@ -10,6 +10,7 @@ const FULL: [string, string, string][] = [
   ["/services", "🧾", "ค่าบริการ"],
   ["/members", "👥", "ผู้ถือครอง@@plural"],
   ["/locations", "📍", "สถานที่@@plural"],
+  ["/app", "📱", "แอป Android"],
   ["/", "🖥️", "เปิดเวอร์ชันเต็ม"],
 ];
 

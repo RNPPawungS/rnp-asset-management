@@ -114,3 +114,13 @@ CREATE TABLE IF NOT EXISTS service_docs (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_service_docs ON service_docs(service_id);
+-- Phones paired with the Android app (แอป Android). The app holds a signed token naming its row
+-- here; revoking the row signs that phone out at once.
+CREATE TABLE IF NOT EXISTS app_devices (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  member_id INTEGER NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+  name TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  last_seen_at TEXT,
+  revoked_at TEXT
+);
