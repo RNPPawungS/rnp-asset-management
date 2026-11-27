@@ -35,14 +35,14 @@ export function seed(db: Database.Database) {
        VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
     );
     const rows: [string, string, string, string, number, number, number | null, string, string, number, string][] = [
-      ["AST-00001", "RNP-IT-2025-01-0001", "MacBook Pro 14\"", "M3 Pro, 18GB RAM", 1, 1, 2, "in_custody", "C02XK1", 72900, "2025-01-15"],
-      ["AST-00002", "RNP-IT-2024-01-0045", "Dell Latitude 5440", "สำหรับพนักงานใหม่", 1, 1, null, "available", "DL5440-77", 38900, "2024-11-02"],
-      ["AST-00003", "RNP-IT-2025-02-0012", "Sony A7 IV", "กล้อง Mirrorless Full-frame", 2, 2, null, "available", "SN-A7IV-221", 84990, "2025-03-10"],
-      ["AST-00004", "RNP-IT-2025-02-0013", "เลนส์ Sony FE 24-70mm GM II", "", 2, 2, null, "available", "SEL2470GM2", 79990, "2025-03-10"],
-      ["AST-00005", "RNP-IT-2023-02-0007", "ขาตั้งกล้อง Manfrotto", "", 2, 2, null, "available", "MT190", 6500, "2023-08-20"],
-      ["AST-00006", "RNP-IT-2024-03-0102", "เก้าอี้ Ergonomic", "", 3, 1, 3, "in_custody", "", 12900, "2024-02-01"],
-      ["AST-00007", "RNP-IT-2022-04-0019", "สว่านไร้สาย Makita", "", 4, 3, null, "maintenance", "MK-DF333", 4500, "2022-06-11"],
-      ["AST-00008", "RNP-IT-2021-05-0002", "Toyota Hilux Revo", "รถขนอุปกรณ์", 5, 3, null, "available", "กข-1234", 850000, "2021-09-30"],
+      ["SAM-0001", "RNP-IT-2025-01-0001", "MacBook Pro 14\"", "M3 Pro, 18GB RAM", 1, 1, 2, "in_custody", "C02XK1", 72900, "2025-01-15"],
+      ["SAM-0002", "RNP-IT-2024-01-0045", "Dell Latitude 5440", "สำหรับพนักงานใหม่", 1, 1, null, "available", "DL5440-77", 38900, "2024-11-02"],
+      ["SAM-0003", "RNP-IT-2025-02-0012", "Sony A7 IV", "กล้อง Mirrorless Full-frame", 2, 2, null, "available", "SN-A7IV-221", 84990, "2025-03-10"],
+      ["SAM-0004", "RNP-IT-2025-02-0013", "เลนส์ Sony FE 24-70mm GM II", "", 2, 2, null, "available", "SEL2470GM2", 79990, "2025-03-10"],
+      ["SAM-0005", "RNP-IT-2023-02-0007", "ขาตั้งกล้อง Manfrotto", "", 2, 2, null, "available", "MT190", 6500, "2023-08-20"],
+      ["SAM-0006", "RNP-IT-2024-03-0102", "เก้าอี้ Ergonomic", "", 3, 1, 3, "in_custody", "", 12900, "2024-02-01"],
+      ["SAM-0007", "RNP-IT-2022-04-0019", "สว่านไร้สาย Makita", "", 4, 3, null, "maintenance", "MK-DF333", 4500, "2022-06-11"],
+      ["SAM-0008", "RNP-IT-2021-05-0002", "Toyota Hilux Revo", "รถขนอุปกรณ์", 5, 3, null, "available", "กข-1234", 850000, "2021-09-30"],
     ];
     for (const r of rows) a.run(...r);
     // ผู้ถือครอง: who has the item in hand day to day (custodians can hold assets too).

@@ -4,10 +4,6 @@ import { all } from "@/lib/db";
 //   Name,Asset ID,RNP Asset No,S/N
 const HEADER = ["Name", "Asset ID", "RNP Asset No", "S/N"];
 
-/** Assets moved from Shelf keep their Shelf ID (SAM-xxxx) in the description; it is the Asset ID on their labels. */
-const assetId = (a: { code: string; description?: string | null }) =>
-  /Shelf ID:\s*([A-Za-z]+-\d+)/i.exec(a.description ?? "")?.[1] ?? a.code;
-
 const esc = (v: unknown) => {
   const s = v == null ? "" : String(v);
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
@@ -18,12 +14,12 @@ const parseIds = (values: unknown[]) =>
 
 async function csv(ids: number[]) {
   const rows = all<any>(
-    `SELECT a.code, a.rnp_code, a.title, a.serial_number, a.description FROM assets a
+    `SELECT a.code, a.rnp_code, a.title, a.serial_number FROM assets a
      ${ids.length ? `WHERE a.id IN (${ids.map(() => "?").join(",")})` : ""} ORDER BY a.id DESC`,
     ...ids,
   );
   // Same order as the asset list (newest first), like the template.
-  const body = rows.map((a) => [a.title, assetId(a), a.rnp_code, a.serial_number]);
+  const body = rows.map((a) => [a.title, a.code, a.rnp_code, a.serial_number]);
   const d = new Date();
   const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
   // UTF-8 BOM so Excel and label software read Thai names correctly; LF line ends like the template.

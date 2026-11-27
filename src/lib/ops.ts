@@ -153,7 +153,7 @@ export function createAssetOp(meId: number, a: {
     if (snOwner) refuse(serialTakenMsg(a.serial_number, snOwner));
     const r = run(
       `INSERT INTO assets (code,rnp_code,title,description,category_id,location_id,holder_id,serial_number,status) VALUES (?,?,?,?,?,?,?,?,'available')`,
-      nextAssetCode(), rnp || null, a.title, a.description || null, a.category_id, a.location_id, a.holder_id, a.serial_number || null,
+      nextAssetCode(a.description), rnp || null, a.title, a.description || null, a.category_id, a.location_id, a.holder_id, a.serial_number || null,
     );
     const id = Number(r.lastInsertRowid);
     logActivity({ assetId: id, actorId: meId, type: "created", message: "สร้างรายการทรัพย์สิน (แอป Android)" });

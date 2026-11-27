@@ -39,7 +39,7 @@ export function RnpCodeFields({
 
   const n = next(cat, year);
   const category = categories.find((c) => String(c.id) === cat);
-  let hint: React.ReactNode = t("เลือกหมวดหมู่และปี ระบบจะกรอกเลขลำดับถัดไปให้ (รหัสในระบบ AST-xxxxx ออกให้อัตโนมัติ)");
+  let hint: React.ReactNode = t("เลือกหมวดหมู่และปี ระบบจะกรอกเลขลำดับถัดไปให้ (รหัสในระบบ SAM-xxxx ออกให้อัตโนมัติ)");
   if (category && !category.code) hint = t("หมวดหมู่นี้ยังไม่มีเลขหมวด ตั้งได้ที่เมนูข้อมูลหลัก > หมวดหมู่ หรือพิมพ์รหัสเอง");
   else if (n) {
     hint = n.last
