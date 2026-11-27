@@ -236,7 +236,8 @@ export async function importAssets(fd: FormData) {
   text = text.replace(/^\uFEFF/, "");
   const rows = parseCsv(text).filter((r) => r.some((c) => c.trim()));
   if (rows.length === 0) fail(back, "ไม่พบข้อมูลใน CSV");
-  const header = rows[0].map((h) => h.trim().toLowerCase());
+  // "detail" / "details" / "รายละเอียด" are accepted as the description column too.
+  const header = rows[0].map((h) => h.trim().toLowerCase()).map((h) => (["detail", "details", "รายละเอียด"].includes(h) ? "description" : h));
   const hasHeader = header.includes("title");
   const body = hasHeader ? rows.slice(1) : rows;
   const col = (r: string[], name: string, fallback: number) => {
