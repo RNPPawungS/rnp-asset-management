@@ -7,7 +7,7 @@ declare global {
   interface Window { BarcodeDetector?: any }
 }
 
-type Code = { id: number; code: string; rnp_code: string | null; title: string };
+type Code = { id: number; code: string; rnp_code: string | null; serial_number?: string | null; title: string };
 
 /** `mobile` keeps the result on the /mobile pages and stacks the camera above the code box. */
 export function Scanner({ codes, mobile = false }: { codes: Code[]; mobile?: boolean }) {
@@ -64,18 +64,19 @@ export function Scanner({ codes, mobile = false }: { codes: Code[]; mobile?: boo
         {msg && <p className="mt-3 text-sm text-amber-700">{msg}</p>}
       </div>
       <form className={mobile ? "card h-fit space-y-3 p-4" : "card h-fit space-y-3 p-5"} onSubmit={(e) => { e.preventDefault(); if (code) go(code); }}>
-        <h2 className="font-semibold">{t("ค้นหาด้วยรหัส")}</h2>
+        <h2 className="font-semibold">{t("ค้นหาด้วยรหัสหรือ S/N")}</h2>
         <input
           id="scan-code" value={code} onChange={(e) => setCode(e.target.value)} list="asset-codes"
-          className={mobile ? "input py-3 font-mono text-base" : "input font-mono"} placeholder={t("รหัส RNP หรือรหัสในระบบ เช่น RNP-IT-2026-01-0001, SAM-0001")} autoComplete="off"
+          className={mobile ? "input py-3 font-mono text-base" : "input font-mono"} placeholder={t("รหัส RNP, รหัสในระบบ หรือ S/N เช่น RNP-IT-2026-01-0001, SAM-0001")} autoComplete="off"
         />
         <datalist id="asset-codes">
           {codes.flatMap((c) => [
             ...(c.rnp_code ? [<option key={`r${c.id}`} value={c.rnp_code} data-id={c.id}>{c.title}</option>] : []),
             <option key={`c${c.id}`} value={c.code} data-id={c.id}>{c.title}</option>,
+            ...(c.serial_number?.trim() ? [<option key={`s${c.id}`} value={c.serial_number.trim()} data-id={c.id}>{`S/N · ${c.title}`}</option>] : []),
           ])}
         </datalist>
-        <p className="text-xs text-zinc-500">{t("พิมพ์ได้ทั้งรหัสทรัพย์สิน RNP และรหัสในระบบ (SAM-xxxx) ไม่ต้องสนใจตัวพิมพ์เล็กใหญ่")}</p>
+        <p className="text-xs text-zinc-500">{t("พิมพ์ได้ทั้งรหัสทรัพย์สิน RNP, รหัสในระบบ (SAM-xxxx) และหมายเลขซีเรียล (S/N) ไม่ต้องสนใจตัวพิมพ์เล็กใหญ่")}</p>
         <button className={mobile ? "btn-primary w-full py-3 text-base" : "btn-primary w-full"}>{t("เปิดดู")}</button>
       </form>
     </div>

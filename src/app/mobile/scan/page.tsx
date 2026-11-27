@@ -11,7 +11,7 @@ export default async function MobileScan({ searchParams }: { searchParams: Promi
     <>
       <MTitle title={t("สแกน QR")} sub={t("ส่องกล้องไปที่ป้าย QR บนทรัพย์สิน หรือพิมพ์รหัส")} />
       <Flash sp={sp} />
-      <Scanner mobile codes={all("SELECT id, code, rnp_code, title FROM assets ORDER BY code")} />
+      <Scanner mobile codes={all("SELECT id, code, rnp_code, serial_number, title FROM assets ORDER BY code")} />
     </>
   );
 }
