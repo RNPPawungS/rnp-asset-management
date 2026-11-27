@@ -81,7 +81,7 @@ public class MainActivity extends Activity {
 
     /** One screen in the back stack. Its view is kept so going back restores it as it was. */
     private static final class Route {
-        final String kind; // home, assets, asset, scan, bookings, booking, more
+        final String kind; // home, assets, asset, newasset, scan, bookings, booking, more
         int id;
         String q = "", status = "";
         boolean allHistory;
@@ -94,7 +94,7 @@ public class MainActivity extends Activity {
         LinearLayout list; TextView more; int nextOffset = -1;
         Route(String kind) { this.kind = kind; }
         String tab() {
-            if (kind.equals("asset")) return "assets";
+            if (kind.equals("asset") || kind.equals("newasset")) return "assets";
             if (kind.equals("booking")) return "bookings";
             return kind;
         }
@@ -498,6 +498,7 @@ public class MainActivity extends Activity {
         if (r.kind.equals("home")) return "/api/app/home";
         if (r.kind.equals("assets")) return "/api/app/assets?q=" + Api.enc(r.q) + "&status=" + Api.enc(r.status);
         if (r.kind.equals("asset")) return "/api/app/assets/" + r.id + (r.allHistory ? "?history=all" : "");
+        if (r.kind.equals("newasset")) return "/api/app/asset-form";
         if (r.kind.equals("bookings")) return "/api/app/bookings?status=" + Api.enc(r.status);
         return "/api/app/bookings/" + r.id;
     }
@@ -506,6 +507,7 @@ public class MainActivity extends Activity {
         if (r.kind.equals("home")) renderHome(r, j);
         else if (r.kind.equals("assets")) renderAssets(r, j);
         else if (r.kind.equals("asset")) renderAsset(r, j);
+        else if (r.kind.equals("newasset")) renderNewAsset(r, j);
         else if (r.kind.equals("bookings")) renderBookings(r, j);
         else if (r.kind.equals("booking")) renderBooking(r, j);
     }
@@ -825,6 +827,10 @@ public class MainActivity extends Activity {
     private void renderAssets(final Route r, JSONObject j) {
         LinearLayout p = page(r);
         title(p, I18n.t("ทรัพย์สิน"), j.optString("count_text"));
+        p.addView(ui.button("➕ " + I18n.t("เพิ่มทรัพย์สิน"), Ui.PRIMARY, new View.OnClickListener() {
+            @Override public void onClick(View v) { go(new Route("newasset")); }
+        }), Ui.lp(Ui.MATCH, Ui.WRAP));
+        p.addView(new View(this), Ui.lp(1, ui.dp(12)));
         p.addView(searchBox(r.q, new SearchAction() {
             @Override public void search(String q) { r.q = q; load(r); }
         }), ui.below(12));
@@ -867,6 +873,175 @@ public class MainActivity extends Activity {
                 moreLabel(r, count, shown);
             }
         });
+    }
+
+
+    // ------------------------------------------------------------------ ทรัพย์สิน: เพิ่มใหม่
+
+    /**
+     * New asset. Picking หมวดหมู่ and ปีที่จัดทำ (ค.ศ.) asks the server for the next running number of
+     * that category in that year and fills in รหัสทรัพย์สิน RNP, saying which number was used last.
+     * The number can be typed over; it is refilled only while it is still the one filled in.
+     */
+    private void renderNewAsset(final Route r, JSONObject j) {
+        LinearLayout p = page(r);
+        backLink(p, I18n.t("ทรัพย์สิน"));
+        title(p, I18n.t("เพิ่มทรัพย์สิน"), I18n.t("ระบบจะออกรหัสทรัพย์สินและ QR ให้อัตโนมัติ"));
+
+        final JSONArray cats = j.optJSONArray("categories");
+        final JSONArray years = j.optJSONArray("years");
+        final JSONArray locs = j.optJSONArray("locations");
+        final int[] catId = {0};
+        final int[] year = {j.optInt("default_year")};
+        final int[] locId = {0};
+        final int[] holderId = {0};
+        final String[] auto = {""};
+
+        LinearLayout card = ui.card();
+        card.setPadding(ui.dp(16), ui.dp(8), ui.dp(16), ui.dp(16));
+
+        final EditText title = input(I18n.t("เช่น MacBook Pro 14 นิ้ว"), false);
+        field(card, I18n.t("ชื่อทรัพย์สิน *"), title);
+
+        final TextView catPick = pickerField(I18n.t("— ไม่ระบุ —"));
+        field(card, I18n.t("หมวดหมู่"), catPick);
+        final TextView yearPick = pickerField(String.valueOf(year[0]));
+        field(card, I18n.t("ปีที่จัดทำ (ค.ศ.)"), yearPick);
+
+        final EditText rnp = input(j.optString("prefix") + "-" + year[0] + "-01-0001", false);
+        rnp.setTypeface(Typeface.MONOSPACE);
+        rnp.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        field(card, I18n.t("รหัสทรัพย์สิน RNP"), rnp);
+        final TextView rnpHint = ui.text(I18n.t("เลือกหมวดหมู่และปี ระบบจะกรอกเลขลำดับถัดไปให้"), 13, Ui.ZINC_500);
+        rnpHint.setPadding(0, ui.dp(4), 0, 0);
+        card.addView(rnpHint);
+
+        final Runnable refreshCode = new Runnable() {
+            @Override public void run() {
+                final int c = catId[0], y = year[0];
+                call(r, new Job() {
+                    @Override public JSONObject run() throws Exception {
+                        return api.get("/api/app/rnp-code?category_id=" + c + "&year=" + y);
+                    }
+                }, new Done() {
+                    @Override public void ok(JSONObject res) {
+                        if (c != catId[0] || y != year[0]) return; // picked again meanwhile
+                        rnpHint.setText(res.optString("hint"));
+                        String now = rnp.getText().toString().trim();
+                        String code = res.optString("code", "");
+                        if (now.isEmpty() || now.equalsIgnoreCase(auto[0])) {
+                            rnp.setText(code);
+                            auto[0] = code;
+                        }
+                    }
+                });
+            }
+        };
+        catPick.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                choose(I18n.t("หมวดหมู่"), cats, new Picked() {
+                    @Override public void picked(int id, String label) { catId[0] = id; catPick.setText(label + "  ▾"); refreshCode.run(); }
+                });
+            }
+        });
+        yearPick.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                JSONArray ys = new JSONArray();
+                for (int i = 0; years != null && i < years.length(); i++) ys.put(obj("id", years.optInt(i), "label", String.valueOf(years.optInt(i))));
+                choose(I18n.t("ปีที่จัดทำ (ค.ศ.)"), ys, new Picked() {
+                    @Override public void picked(int id, String label) { year[0] = id; yearPick.setText(label + "  ▾"); refreshCode.run(); }
+                });
+            }
+        });
+
+        final EditText serial = input("", false);
+        field(card, I18n.t("หมายเลขซีเรียล"), serial);
+
+        final TextView locPick = pickerField(I18n.t("— ไม่ระบุ —"));
+        field(card, I18n.t("สถานที่"), locPick);
+        locPick.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                choose(I18n.t("สถานที่"), locs, new Picked() {
+                    @Override public void picked(int id, String label) { locId[0] = id; locPick.setText(label + "  ▾"); }
+                });
+            }
+        });
+
+        final TextView holderPick = pickerField(I18n.t("— ไม่ระบุ —"));
+        field(card, I18n.t("ผู้ถือครอง"), holderPick);
+        holderPick.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                pickPerson(r, false, true, new Picked() {
+                    @Override public void picked(int id, String label) { holderId[0] = id; holderPick.setText(label + "  ▾"); }
+                });
+            }
+        });
+
+        final EditText desc = input("", true);
+        field(card, I18n.t("รายละเอียด"), desc);
+        p.addView(card, ui.below(16));
+
+        final TextView save = ui.button("💾 " + I18n.t("บันทึก"), Ui.PRIMARY, null);
+        save.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                final String t = title.getText().toString().trim();
+                if (t.isEmpty()) { title.setError(I18n.t("กรุณาระบุชื่อทรัพย์สิน")); title.requestFocus(); return; }
+                hideKeyboard();
+                save.setEnabled(false);
+                final JSONObject body = obj(
+                        "title", t, "category_id", catId[0], "year", year[0],
+                        "rnp_code", rnp.getText().toString().trim(), "rnp_auto", auto[0],
+                        "location_id", locId[0], "holder_id", holderId[0],
+                        "serial_number", serial.getText().toString().trim(), "description", desc.getText().toString().trim());
+                io.execute(new Runnable() {
+                    @Override public void run() {
+                        JSONObject res = null; Exception err = null;
+                        try { res = api.post("/api/app/assets", body); } catch (Exception e) { err = e; }
+                        final JSONObject ok = res; final Exception e = err;
+                        main.post(new Runnable() {
+                            @Override public void run() {
+                                if (isFinishing()) return;
+                                save.setEnabled(true);
+                                if (e != null) {
+                                    if (e instanceof Api.HttpError && ((Api.HttpError) e).signedOut()) { signedOut(e.getMessage()); return; }
+                                    showError(r, message(e));
+                                    return;
+                                }
+                                // Open the new asset in place of this form; every other screen reloads.
+                                for (Route x : stack) x.dirty = true;
+                                stack.remove(r);
+                                Route a = new Route("asset");
+                                a.id = ok.optInt("id");
+                                a.flash = ok.optString("message"); a.flashOk = true;
+                                go(a);
+                            }
+                        });
+                    }
+                });
+            }
+        });
+        p.addView(save, Ui.lp(Ui.MATCH, Ui.WRAP));
+    }
+
+    /** A labelled form row inside a card. */
+    private void field(LinearLayout card, String label, View input) {
+        TextView l = ui.bold(label, 14, Ui.ZINC_700);
+        l.setPadding(0, ui.dp(12), 0, ui.dp(6));
+        card.addView(l);
+        card.addView(input, Ui.lp(Ui.MATCH, Ui.WRAP));
+    }
+
+    /** A short list to pick one from ({id, label} items), e.g. categories, years, locations. */
+    private void choose(String title, final JSONArray items, final Picked picked) {
+        if (items == null || items.length() == 0) return;
+        String[] labels = new String[items.length()];
+        for (int i = 0; i < items.length(); i++) labels[i] = items.optJSONObject(i).optString("label");
+        new AlertDialog.Builder(this).setTitle(title).setItems(labels, new DialogInterface.OnClickListener() {
+            @Override public void onClick(DialogInterface d, int which) {
+                JSONObject o = items.optJSONObject(which);
+                picked.picked(o.optInt("id"), o.optString("label"));
+            }
+        }).show();
     }
 
     // ------------------------------------------------------------------ ทรัพย์สิน: รายละเอียด
@@ -1175,7 +1350,7 @@ public class MainActivity extends Activity {
         LinearLayout form = ui.card();
         form.setPadding(ui.dp(16), ui.dp(16), ui.dp(16), ui.dp(16));
         form.addView(ui.bold(I18n.t("ค้นหาด้วยรหัส"), 16, Ui.ZINC_900), ui.below(12));
-        final EditText code = input(I18n.t("รหัส RNP หรือรหัสในระบบ เช่น RNP-IT-68-0001, AST-00001"), false);
+        final EditText code = input(I18n.t("รหัส RNP หรือรหัสในระบบ เช่น RNP-IT-2026-01-0001, AST-00001"), false);
         code.setTypeface(Typeface.MONOSPACE);
         code.setImeOptions(EditorInfo.IME_ACTION_GO);
         code.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);

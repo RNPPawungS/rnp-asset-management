@@ -4,6 +4,8 @@ import { ASSET_STATUS, MEMBERS_SQL, personLabel } from "@/lib/util";
 import { Field } from "./ui";
 import { ScanInput } from "./scan-input";
 import { getI18n } from "@/lib/i18n/server";
+import { RnpCodeFields } from "./rnp-code-fields";
+import { RNP_PREFIX, rnpTable, rnpYears, thisYear } from "@/lib/rnp-code";
 
 export async function AssetForm({ action, asset, tagIds = [] }: { action: (fd: FormData) => Promise<void>; asset?: any; tagIds?: number[] }) {
   const { t } = await getI18n();
@@ -27,9 +29,13 @@ export async function AssetForm({ action, asset, tagIds = [] }: { action: (fd: F
           />
         </Field>
       )}
-      <Field label={t("รหัสทรัพย์สิน RNP")} hint={asset ? undefined : t("รหัสในระบบ (AST-xxxxx) จะออกให้อัตโนมัติ")}>
-        <input name="rnp_code" defaultValue={asset?.rnp_code ?? ""} className="input font-mono" placeholder={t("เช่น RNP-IT-68-0001")} />
-      </Field>
+      {asset ? (
+        <Field label={t("รหัสทรัพย์สิน RNP")}>
+          <input name="rnp_code" defaultValue={asset.rnp_code ?? ""} className="input font-mono" placeholder={t("เช่น RNP-IT-2026-01-0001")} />
+        </Field>
+      ) : (
+        <RnpCodeFields categories={categories} years={rnpYears()} defaultYear={thisYear()} table={rnpTable()} prefix={RNP_PREFIX} />
+      )}
       <Field label={t("ชื่อทรัพย์สิน *")}>
         <input name="title" required defaultValue={asset?.title} className="input" placeholder={t("เช่น MacBook Pro 14 นิ้ว")} />
       </Field>
@@ -38,12 +44,14 @@ export async function AssetForm({ action, asset, tagIds = [] }: { action: (fd: F
           <textarea name="description" rows={3} defaultValue={asset?.description ?? ""} className="input" />
         </Field>
       </div>
-      <Field label={t("หมวดหมู่")}>
-        <select name="category_id" defaultValue={asset?.category_id ?? ""} className="input">
-          <option value="">{t("— ไม่ระบุ —")}</option>
-          {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select>
-      </Field>
+      {asset && (
+        <Field label={t("หมวดหมู่")}>
+          <select name="category_id" defaultValue={asset.category_id ?? ""} className="input">
+            <option value="">{t("— ไม่ระบุ —")}</option>
+            {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </Field>
+      )}
       <Field label={t("สถานที่")}>
         <select name="location_id" defaultValue={asset?.location_id ?? ""} className="input">
           <option value="">{t("— ไม่ระบุ —")}</option>

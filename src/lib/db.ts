@@ -28,6 +28,11 @@ function open() {
   return db;
 }
 
+/** A category number taken from the start of its name: "03-Input" -> "03" (see lib/rnp-code.ts). */
+export function codeFromName(name: string) {
+  return name.trim().match(/^(\d{1,4})(?=[\s._-]|$)/)?.[1] ?? null;
+}
+
 /** Adds columns introduced after a database was first created. */
 function migrate(db: Database.Database) {
   const add = (table: string, col: string, def: string) => {
@@ -51,6 +56,7 @@ function migrate(db: Database.Database) {
   }
   add("members", "department_id", "INTEGER REFERENCES departments(id) ON DELETE SET NULL");
   add("recurring_services", "latest_cost", "REAL");
+  add("categories", "code", "TEXT");
 
   // One-time data changes, tracked by PRAGMA user_version so each runs once per database.
   const steps: ((db: Database.Database) => void)[] = [
@@ -83,6 +89,14 @@ function migrate(db: Database.Database) {
       INSERT INTO service_docs (service_id, file, name) SELECT id, ref_file, ref_file_name FROM recurring_services WHERE ref_file IS NOT NULL;
       INSERT INTO service_docs (service_id, url) SELECT id, ref_url FROM recurring_services WHERE ref_url IS NOT NULL;
       UPDATE recurring_services SET ref_file = NULL, ref_file_name = NULL, ref_url = NULL;`),
+    // v5: categories get the number used in RNP asset numbers, read from names like "03-Input".
+    (d) => {
+      const set = d.prepare("UPDATE categories SET code = ? WHERE id = ?");
+      for (const c of d.prepare("SELECT id, name FROM categories WHERE code IS NULL").all() as { id: number; name: string }[]) {
+        const code = codeFromName(c.name);
+        if (code) set.run(code, c.id);
+      }
+    },
   ];
   db.transaction(() => {
     const v = db.pragma("user_version", { simple: true }) as number;

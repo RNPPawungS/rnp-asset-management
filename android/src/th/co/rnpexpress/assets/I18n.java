@@ -26,6 +26,16 @@ final class I18n {
     }
 
     static {
+        EN.put("ระบบจะออกรหัสทรัพย์สินและ QR ให้อัตโนมัติ", "The asset code and QR are generated automatically");
+        EN.put("เช่น MacBook Pro 14 นิ้ว", "e.g. MacBook Pro 14-inch");
+        EN.put("ชื่อทรัพย์สิน *", "Asset name *");
+        EN.put("หมวดหมู่", "Category");
+        EN.put("ปีที่จัดทำ (ค.ศ.)", "Year (A.D.)");
+        EN.put("รหัสทรัพย์สิน RNP", "RNP asset code");
+        EN.put("เลือกหมวดหมู่และปี ระบบจะกรอกเลขลำดับถัดไปให้", "Pick a category and year to fill in the next running number");
+        EN.put("หมายเลขซีเรียล", "Serial number");
+        EN.put("สถานที่", "Location");
+        EN.put("กรุณาระบุชื่อทรัพย์สิน", "Please enter the asset name");
         EN.put("{n} รายการ", "{n} items");
         EN.put("กรุณาเลือกจากรายชื่อ", "Please pick someone from the list");
         EN.put("การจอง / ยืม-คืน", "Bookings / Check-out");
@@ -57,7 +67,7 @@ final class I18n {
         EN.put("ยังไม่มีการจอง", "No bookings yet");
         EN.put("ยังไม่มีความเคลื่อนไหว", "No activity yet");
         EN.put("ยังไม่มีทรัพย์สินในการจองนี้", "No assets in this booking yet");
-        EN.put("รหัส RNP หรือรหัสในระบบ เช่น RNP-IT-68-0001, AST-00001", "RNP code or system code, e.g. RNP-IT-68-0001, AST-00001");
+        EN.put("รหัส RNP หรือรหัสในระบบ เช่น RNP-IT-2026-01-0001, AST-00001", "RNP code or system code, e.g. RNP-IT-2026-01-0001, AST-00001");
         EN.put("รับคืน / กำลังยืม", "Returns / On loan");
         EN.put("รับคืน", "Release");
         EN.put("รายละเอียด", "Details");

@@ -1,4 +1,5 @@
-import { db, all, get, run, logActivity } from "./db";
+import { db, all, get, run, logActivity, nextAssetCode } from "./db";
+import { resolveRnpCode } from "./rnp-code";
 import { ASSET_STATUS } from "./util";
 
 /**
@@ -129,4 +130,32 @@ export function lookupCode(code: string): { id: number } | { search: string } | 
     return { search: code };
   }
   return null;
+}
+
+/**
+ * A new asset from the Android app. The RNP number is the one the app filled in for the picked
+ * category and year (`rnp_auto`), moved on to the next free one if it was taken meanwhile, or
+ * whatever was typed instead. Returns the new asset's id.
+ */
+export function createAssetOp(meId: number, a: {
+  title: string; rnp_code: string; rnp_auto: string; year: number; category_id: number | null; location_id: number | null;
+  holder_id: number | null; serial_number: string; description: string;
+}) {
+  if (!a.title) refuse("กรุณาระบุชื่อทรัพย์สิน");
+  if (a.category_id && !get("SELECT 1 FROM categories WHERE id = ?", a.category_id)) refuse("ไม่พบหมวดหมู่ที่เลือก");
+  if (a.location_id && !get("SELECT 1 FROM locations WHERE id = ?", a.location_id)) refuse("ไม่พบสถานที่ที่เลือก");
+  if (a.holder_id && !get("SELECT 1 FROM members WHERE id = ?", a.holder_id)) refuse("ไม่พบผู้ถือครองที่เลือก");
+  return db.transaction(() => {
+    const rnp = resolveRnpCode(a.rnp_code, a.rnp_auto, a.category_id, a.year);
+    if (rnp && get("SELECT 1 FROM assets WHERE upper(rnp_code) = upper(?)", rnp)) refuse(`รหัสทรัพย์สิน RNP "${rnp}" ถูกใช้กับทรัพย์สินอื่นแล้ว`);
+    if (rnp && get("SELECT 1 FROM assets WHERE upper(code) = upper(?)", rnp)) refuse(`รหัสทรัพย์สิน RNP "${rnp}" ซ้ำกับรหัสในระบบของทรัพย์สินอื่น`);
+    const r = run(
+      `INSERT INTO assets (code,rnp_code,title,description,category_id,location_id,holder_id,serial_number,status) VALUES (?,?,?,?,?,?,?,?,'available')`,
+      nextAssetCode(), rnp || null, a.title, a.description || null, a.category_id, a.location_id, a.holder_id, a.serial_number || null,
+    );
+    const id = Number(r.lastInsertRowid);
+    logActivity({ assetId: id, actorId: meId, type: "created", message: "สร้างรายการทรัพย์สิน (แอป Android)" });
+    if (a.holder_id) logActivity({ assetId: id, actorId: meId, type: "custody", message: `กำหนดผู้ถือครองเป็น ${memberName(a.holder_id)}` });
+    return { id, rnp };
+  }).immediate();
 }

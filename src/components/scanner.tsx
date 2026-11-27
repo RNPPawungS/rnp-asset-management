@@ -67,7 +67,7 @@ export function Scanner({ codes, mobile = false }: { codes: Code[]; mobile?: boo
         <h2 className="font-semibold">{t("ค้นหาด้วยรหัส")}</h2>
         <input
           id="scan-code" value={code} onChange={(e) => setCode(e.target.value)} list="asset-codes"
-          className={mobile ? "input py-3 font-mono text-base" : "input font-mono"} placeholder={t("รหัส RNP หรือรหัสในระบบ เช่น RNP-IT-68-0001, AST-00001")} autoComplete="off"
+          className={mobile ? "input py-3 font-mono text-base" : "input font-mono"} placeholder={t("รหัส RNP หรือรหัสในระบบ เช่น RNP-IT-2026-01-0001, AST-00001")} autoComplete="off"
         />
         <datalist id="asset-codes">
           {codes.flatMap((c) => [
