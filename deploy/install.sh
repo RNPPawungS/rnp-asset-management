@@ -145,6 +145,15 @@ for _ in $(seq 1 30); do
 done
 [ "${code:-}" = 200 ] && echo "ระบบทำงานแล้ว" || echo "ระบบยังไม่ตอบ ดู log ด้วย: journalctl -u rnp-assets -n 50"
 
+# The APK behind the web's download QR is built by deploy/build-apk.sh. Once one has been published,
+# rebuild it whenever the app's source changed, so phones never download an outdated app.
+if [ -f /var/www/rnp-assets/rnp-assets.apk ]; then
+  say "อัปเดตแอป Android (APK)"
+  if ! ONLY_IF_CHANGED=1 bash "$SRC/deploy/build-apk.sh"; then
+    echo "คำเตือน: build แอป Android ไม่สำเร็จ เว็บอัปเดตแล้ว แต่ไฟล์ APK ยังเป็นเวอร์ชันเดิม ลองรัน: sudo bash deploy/build-apk.sh"
+  fi
+fi
+
 url=$(grep '^PUBLIC_URL=' "$ENV_FILE" | cut -d= -f2-)
 cat <<EOF
 
