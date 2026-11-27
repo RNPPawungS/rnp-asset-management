@@ -10,6 +10,7 @@ import { db, all, get, run, logActivity, nextAssetCode, assetCodeFree, UPLOAD_DI
 import { currentUser, str, num, ASSET_STATUS, DOC_EXTS } from "@/lib/util";
 import { canSignIn, devLoginEnabled } from "@/lib/auth";
 import { createSession, SESSION_COOKIE, SESSION_MAX_AGE } from "@/lib/session";
+import { codeFromName, resolveRnpCode, validCategoryCode } from "@/lib/rnp-code";
 import { saveImportResult, type ImportRow } from "@/lib/import-results";
 import { OpError, addNoteOp, assignCustodyOp, bookingTransitionOp, conflicts, memberName, releaseCustodyOp, setHolderOp } from "@/lib/ops";
 
@@ -106,7 +107,9 @@ export async function createAsset(fd: FormData) {
   const me = await currentUser();
   const title = str(fd, "title");
   if (!title) fail("/assets/new", "กรุณาระบุชื่อทรัพย์สิน");
-  const rnp = str(fd, "rnp_code");
+  // The form fills in the next RNP number for the picked category and year (rnp_auto); if someone
+  // saved that number meanwhile, the next free one is used.
+  const rnp = resolveRnpCode(str(fd, "rnp_code"), str(fd, "rnp_auto"), num(fd, "category_id"), num(fd, "rnp_year") ?? 0);
   checkRnpCode(rnp, "/assets/new");
   const custodianId = pickedCustodian(fd, "/assets/new");
   const image = await saveImage(fd);
@@ -227,7 +230,9 @@ export async function importAssets(fd: FormData) {
   const findOrCreate = (table: "categories" | "locations", name: string) => {
     if (!name) return null;
     const ex = get<{ id: number }>(`SELECT id FROM ${table} WHERE name = ?`, name);
-    return ex ? ex.id : Number(run(`INSERT INTO ${table} (name) VALUES (?)`, name).lastInsertRowid);
+    if (ex) return ex.id;
+    if (table === "categories") return Number(run("INSERT INTO categories (name, code) VALUES (?, ?)", name, codeFromName(name)).lastInsertRowid);
+    return Number(run(`INSERT INTO ${table} (name) VALUES (?)`, name).lastInsertRowid);
   };
   let n = 0;
   const dupes: string[] = [];
@@ -385,11 +390,15 @@ export async function saveCategory(fd: FormData) {
   const name = str(fd, "name");
   if (!name) fail("/categories", "กรุณาระบุชื่อหมวดหมู่");
   if (get("SELECT 1 FROM categories WHERE name=? AND id != ?", name, id ?? 0)) fail("/categories", `มีหมวดหมู่ "${name}" อยู่แล้ว`);
+  // เลขหมวด for RNP asset numbers; a new category named like "08-Network" gets "08" when left empty.
+  const code = (fd.has("code") ? str(fd, "code") : "") || (id ? "" : codeFromName(name) ?? "");
+  if (code && !validCategoryCode(code)) fail("/categories", "เลขหมวดใช้ได้เฉพาะตัวเลขหรือตัวอักษรภาษาอังกฤษ ไม่เกิน 4 ตัว");
+  if (code && get("SELECT 1 FROM categories WHERE upper(code)=upper(?) AND id != ?", code, id ?? 0)) fail("/categories", `เลขหมวด "${code}" ถูกใช้กับหมวดหมู่อื่นแล้ว`);
   if (id) {
-    run("UPDATE categories SET name=?, color=? WHERE id=?", name, str(fd, "color") || "#6366f1", id);
+    run("UPDATE categories SET name=?, color=?, code=? WHERE id=?", name, str(fd, "color") || "#6366f1", code.toUpperCase() || null, id);
     done("/categories", "บันทึกหมวดหมู่แล้ว");
   }
-  run("INSERT INTO categories (name, color) VALUES (?,?)", name, str(fd, "color") || "#6366f1");
+  run("INSERT INTO categories (name, color, code) VALUES (?,?,?)", name, str(fd, "color") || "#6366f1", code.toUpperCase() || null);
   done("/categories", "เพิ่มหมวดหมู่แล้ว");
 }
 

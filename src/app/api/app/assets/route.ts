@@ -1,4 +1,5 @@
-import { appApi } from "@/lib/appauth";
+import { appApi, body, idOrNull } from "@/lib/appauth";
+import { createAssetOp } from "@/lib/ops";
 import { all } from "@/lib/db";
 import { ASSET_STATUS } from "@/lib/util";
 import { assetRow } from "@/lib/app-json";
@@ -32,4 +33,16 @@ export const GET = appApi((ctx, req) => {
     items: items.map((a) => assetRow(ctx, a)),
     next_offset: offset + items.length < count ? offset + items.length : null,
   };
+});
+
+/** New asset from the app: { title, category_id, year, rnp_code, rnp_auto, location_id, holder_id, serial_number, description }. */
+export const POST = appApi(async (ctx, req) => {
+  const b = await body(req);
+  const s = (k: string) => String(b[k] ?? "").trim();
+  const { id, rnp } = createAssetOp(ctx.me.id, {
+    title: s("title"), rnp_code: s("rnp_code"), rnp_auto: s("rnp_auto"), year: Number(b.year) || 0,
+    category_id: idOrNull(b.category_id), location_id: idOrNull(b.location_id), holder_id: idOrNull(b.holder_id),
+    serial_number: s("serial_number"), description: s("description"),
+  });
+  return { ok: true, id, rnp_code: rnp || null, message: ctx.t("บันทึกทรัพย์สินแล้ว") + (rnp ? ` (${rnp})` : "") };
 });

@@ -13,12 +13,12 @@ export function seed(db: Database.Database) {
     m.run("กมล ศรีสุข", "EMP-0412", "kamon@example.org", "Accountant", dept["ฝ่ายบัญชี"], "member", "082-555-0101", 0);
     m.run("ธนา พูนผล", "EMP-0418", "thana@example.org", "Sales Executive", dept["ฝ่ายขาย"], "member", "083-555-0202", 0);
 
-    const c = db.prepare("INSERT INTO categories (name, color) VALUES (?,?)");
-    c.run("คอมพิวเตอร์", "#2563eb");
-    c.run("กล้องและอุปกรณ์ถ่ายภาพ", "#db2777");
-    c.run("เฟอร์นิเจอร์", "#ca8a04");
-    c.run("เครื่องมือ", "#16a34a");
-    c.run("ยานพาหนะ", "#7c3aed");
+    const c = db.prepare("INSERT INTO categories (name, color, code) VALUES (?,?,?)");
+    c.run("คอมพิวเตอร์", "#2563eb", "01");
+    c.run("กล้องและอุปกรณ์ถ่ายภาพ", "#db2777", "02");
+    c.run("เฟอร์นิเจอร์", "#ca8a04", "03");
+    c.run("เครื่องมือ", "#16a34a", "04");
+    c.run("ยานพาหนะ", "#7c3aed", "05");
 
     const t = db.prepare("INSERT INTO tags (name) VALUES (?)");
     ["ประกันยังไม่หมด", "ใช้งานภาคสนาม", "ต้องสอบเทียบ", "ของใหม่"].forEach((x) => t.run(x));
@@ -33,14 +33,14 @@ export function seed(db: Database.Database) {
        VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
     );
     const rows: [string, string, string, string, number, number, number | null, string, string, number, string][] = [
-      ["AST-00001", "RNP-IT-68-0001", "MacBook Pro 14\"", "M3 Pro, 18GB RAM", 1, 1, 2, "in_custody", "C02XK1", 72900, "2025-01-15"],
-      ["AST-00002", "RNP-IT-67-0045", "Dell Latitude 5440", "สำหรับพนักงานใหม่", 1, 1, null, "available", "DL5440-77", 38900, "2024-11-02"],
-      ["AST-00003", "RNP-MD-68-0012", "Sony A7 IV", "กล้อง Mirrorless Full-frame", 2, 2, null, "available", "SN-A7IV-221", 84990, "2025-03-10"],
-      ["AST-00004", "RNP-MD-68-0013", "เลนส์ Sony FE 24-70mm GM II", "", 2, 2, null, "available", "SEL2470GM2", 79990, "2025-03-10"],
-      ["AST-00005", "RNP-MD-66-0007", "ขาตั้งกล้อง Manfrotto", "", 2, 2, null, "available", "MT190", 6500, "2023-08-20"],
-      ["AST-00006", "RNP-FN-67-0102", "เก้าอี้ Ergonomic", "", 3, 1, 3, "in_custody", "", 12900, "2024-02-01"],
-      ["AST-00007", "RNP-TL-65-0019", "สว่านไร้สาย Makita", "", 4, 3, null, "maintenance", "MK-DF333", 4500, "2022-06-11"],
-      ["AST-00008", "RNP-VH-64-0002", "Toyota Hilux Revo", "รถขนอุปกรณ์", 5, 3, null, "available", "กข-1234", 850000, "2021-09-30"],
+      ["AST-00001", "RNP-IT-2025-01-0001", "MacBook Pro 14\"", "M3 Pro, 18GB RAM", 1, 1, 2, "in_custody", "C02XK1", 72900, "2025-01-15"],
+      ["AST-00002", "RNP-IT-2024-01-0045", "Dell Latitude 5440", "สำหรับพนักงานใหม่", 1, 1, null, "available", "DL5440-77", 38900, "2024-11-02"],
+      ["AST-00003", "RNP-IT-2025-02-0012", "Sony A7 IV", "กล้อง Mirrorless Full-frame", 2, 2, null, "available", "SN-A7IV-221", 84990, "2025-03-10"],
+      ["AST-00004", "RNP-IT-2025-02-0013", "เลนส์ Sony FE 24-70mm GM II", "", 2, 2, null, "available", "SEL2470GM2", 79990, "2025-03-10"],
+      ["AST-00005", "RNP-IT-2023-02-0007", "ขาตั้งกล้อง Manfrotto", "", 2, 2, null, "available", "MT190", 6500, "2023-08-20"],
+      ["AST-00006", "RNP-IT-2024-03-0102", "เก้าอี้ Ergonomic", "", 3, 1, 3, "in_custody", "", 12900, "2024-02-01"],
+      ["AST-00007", "RNP-IT-2022-04-0019", "สว่านไร้สาย Makita", "", 4, 3, null, "maintenance", "MK-DF333", 4500, "2022-06-11"],
+      ["AST-00008", "RNP-IT-2021-05-0002", "Toyota Hilux Revo", "รถขนอุปกรณ์", 5, 3, null, "available", "กข-1234", 850000, "2021-09-30"],
     ];
     for (const r of rows) a.run(...r);
     // ผู้ถือครอง: who has the item in hand day to day (custodians can hold assets too).

@@ -22,7 +22,7 @@ export default async function ImportAssets({ searchParams }: { searchParams: Pro
         </label>
         <label className="block">
           <span className="label">{t("หรือวางข้อมูล CSV")}</span>
-          <textarea name="csv" rows={8} className="input font-mono text-xs" placeholder={"title,description,category,location,serial_number,value,purchase_date,rnp_code\niPad Air,,คอมพิวเตอร์,สำนักงานใหญ่ ชั้น 3,IPAD-01,24900,2025-05-01,RNP-IT-68-0100"} />
+          <textarea name="csv" rows={8} className="input font-mono text-xs" placeholder={"title,description,category,location,serial_number,value,purchase_date,rnp_code\niPad Air,,คอมพิวเตอร์,สำนักงานใหญ่ ชั้น 3,IPAD-01,24900,2025-05-01,RNP-IT-2025-01-0100"} />
         </label>
         <div className="flex justify-end gap-2">
           <a href="/assets" className="btn-secondary">{t("ยกเลิก")}</a>
