@@ -98,6 +98,8 @@ function migrate(db: Database.Database) {
         if (code) set.run(code, c.id);
       }
     },
+    // v6: system codes move from AST-xxxxx to SAM-xxxx, taken from the Shelf ID in the description.
+    (d) => toSamCodes(d),
   ];
   db.transaction(() => {
     const v = db.pragma("user_version", { simple: true }) as number;
@@ -160,16 +162,98 @@ export function assetCodeFree(code: string, exceptId = 0) {
   );
 }
 
-/** The next AST-xxxxx code: one past the highest AST number in use (codes may have been edited by hand). */
-export function nextAssetCode() {
-  const row = get<{ n: number | null }>(
-    `SELECT MAX(CAST(substr(code, 5) AS INTEGER)) n FROM (
-       SELECT code FROM assets UNION ALL SELECT code FROM asset_code_aliases
-     ) WHERE upper(code) GLOB 'AST-[0-9]*'`,
+/**
+ * System codes (รหัสในระบบ) are SAM-xxxx, the same numbers the assets had on Shelf. An asset moved
+ * from Shelf keeps its Shelf ID in the description ("Shelf ID: SAM-0066"); that is its code.
+ */
+export const CODE_PREFIX = "SAM-";
+const CODE_DIGITS = 4;
+
+/** The SAM- code written in an asset's description ("Shelf ID: SAM-0066", or a bare SAM-0066), if any. */
+export function samFromDescription(description?: string | null) {
+  const s = description ?? "";
+  const m = /Shelf ID:\s*(SAM-\d+)\b/i.exec(s) ?? /\b(SAM-\d+)\b/i.exec(s);
+  return m ? m[1].toUpperCase() : null;
+}
+
+/** The highest SAM- number among `codes`. */
+function maxSam(codes: Iterable<string>) {
+  let max = 0;
+  for (const c of codes) {
+    const m = /^SAM-(\d+)$/i.exec(c ?? "");
+    if (m) max = Math.max(max, Number(m[1]));
+  }
+  return max;
+}
+
+const samCode = (n: number) => CODE_PREFIX + String(n).padStart(CODE_DIGITS, "0");
+
+/**
+ * The system code for a new asset: the SAM- code in its description when that is still free,
+ * else one past the highest SAM- number in use (codes may have been edited by hand).
+ */
+export function nextAssetCode(description?: string | null) {
+  const own = samFromDescription(description);
+  if (own && assetCodeFree(own)) return own;
+  const rows = all<{ code: string }>(
+    "SELECT code FROM assets WHERE upper(code) GLOB 'SAM-[0-9]*' UNION ALL SELECT code FROM asset_code_aliases WHERE upper(code) GLOB 'SAM-[0-9]*'",
   );
-  for (let n = (row?.n ?? 0) + 1; ; n++) {
-    const code = "AST-" + String(n).padStart(5, "0");
+  for (let n = maxSam(rows.map((r) => r.code)) + 1; ; n++) {
+    const code = samCode(n);
     if (assetCodeFree(code)) return code;
+  }
+}
+
+/**
+ * Moves every asset onto a SAM- system code. An asset whose description holds its Shelf ID gets
+ * that code; every other asset not already on SAM- gets the next free SAM- number, oldest first.
+ * The old code is kept in asset_code_aliases so QR labels already printed with it still open the
+ * asset, and the change is written to the asset's history. A Shelf ID already used by another
+ * asset is left alone (that asset gets a new number instead) so no two assets share a code.
+ */
+function toSamCodes(d: Database.Database) {
+  const assets = d.prepare("SELECT id, code, rnp_code, description FROM assets ORDER BY id").all() as
+    { id: number; code: string; rnp_code: string | null; description: string | null }[];
+  const aliases = d.prepare("SELECT code, asset_id FROM asset_code_aliases").all() as { code: string; asset_id: number }[];
+  // Who holds each code (system code, RNP code or old code), compared ignoring case.
+  const owner = new Map<string, number>();
+  for (const a of assets) {
+    owner.set(a.code.toUpperCase(), a.id);
+    if (a.rnp_code) owner.set(a.rnp_code.toUpperCase(), a.id);
+  }
+  for (const x of aliases) if (!owner.has(x.code.toUpperCase())) owner.set(x.code.toUpperCase(), x.asset_id);
+  const free = (code: string, id: number) => { const o = owner.get(code); return o === undefined || o === id; };
+
+  const isSam = (code: string) => /^SAM-\d+$/i.test(code);
+  const target = new Map<number, string>();
+  // 1. Shelf IDs from the description, first come first served.
+  for (const a of assets) {
+    const own = samFromDescription(a.description);
+    if (!own || own === a.code.toUpperCase() || !free(own, a.id)) continue;
+    target.set(a.id, own);
+    owner.set(own, a.id);
+  }
+  // 2. Everything else that is not on SAM- yet gets the next number after the highest in use.
+  let n = maxSam(owner.keys());
+  for (const a of assets) {
+    if (target.has(a.id) || isSam(a.code)) continue;
+    let code: string;
+    do code = samCode(++n); while (!free(code, a.id));
+    target.set(a.id, code);
+    owner.set(code, a.id);
+  }
+
+  const dropAlias = d.prepare("DELETE FROM asset_code_aliases WHERE code = ?");
+  const keepOld = d.prepare("INSERT OR REPLACE INTO asset_code_aliases (code, asset_id) VALUES (?, ?)");
+  const setCode = d.prepare("UPDATE assets SET code = ?, updated_at = datetime('now') WHERE id = ?");
+  const log = d.prepare("INSERT INTO activities (asset_id, type, message) VALUES (?, 'updated', ?)");
+  for (const a of assets) {
+    const code = target.get(a.id);
+    if (!code) continue;
+    dropAlias.run(code);
+    keepOld.run(a.code, a.id);
+    setCode.run(code, a.id);
+    log.run(a.id, `เปลี่ยนรหัสในระบบจาก ${a.code} เป็น ${code}`);
   }
 }
 

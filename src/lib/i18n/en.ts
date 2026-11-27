@@ -153,7 +153,7 @@ export const EN: Record<string, string> = {
   "รหัสทรัพย์สิน RNP": "RNP asset code",
   "รหัสในระบบ": "System code",
   "รหัสในระบบ: {code}": "System code: {code}",
-  "รหัสในระบบ (AST-xxxxx) จะออกให้อัตโนมัติ": "The system code (AST-xxxxx) is assigned automatically",
+  "รหัสในระบบ (SAM-xxxx) จะออกให้อัตโนมัติ": "The system code (SAM-xxxx) is assigned automatically",
   "เช่น RNP-IT-2026-01-0001": "e.g. RNP-IT-2026-01-0001",
   "ชื่อทรัพย์สิน *": "Asset name *",
   "เช่น MacBook Pro 14 นิ้ว": "e.g. MacBook Pro 14-inch",
@@ -201,8 +201,8 @@ export const EN: Record<string, string> = {
   "ไม่สามารถเปิดกล้องได้ กรุณาอนุญาตการใช้กล้อง หรือพิมพ์รหัสด้านล่าง": "Couldn't open the camera. Allow camera access, or type the code below.",
   "เปิดกล้องเพื่อสแกน": "Open camera to scan",
   "ค้นหาด้วยรหัส": "Look up by code",
-  "รหัส RNP หรือรหัสในระบบ เช่น RNP-IT-2026-01-0001, AST-00001": "RNP code or system code, e.g. RNP-IT-2026-01-0001, AST-00001",
-  "พิมพ์ได้ทั้งรหัสทรัพย์สิน RNP และรหัสในระบบ (AST-xxxxx) ไม่ต้องสนใจตัวพิมพ์เล็กใหญ่": "Type either the RNP asset code or the system code (AST-xxxxx); case doesn't matter.",
+  "รหัส RNP หรือรหัสในระบบ เช่น RNP-IT-2026-01-0001, SAM-0001": "RNP code or system code, e.g. RNP-IT-2026-01-0001, SAM-0001",
+  "พิมพ์ได้ทั้งรหัสทรัพย์สิน RNP และรหัสในระบบ (SAM-xxxx) ไม่ต้องสนใจตัวพิมพ์เล็กใหญ่": "Type either the RNP asset code or the system code (SAM-xxxx); case doesn't matter.",
   "เปิดดู": "Open",
   "ไม่พบทรัพย์สินที่มีรหัส \"{code}\"": "No asset with code \"{code}\"",
   // Bookings
@@ -547,7 +547,7 @@ export const EN: Record<string, string> = {
   // RNP asset numbers: category no., year and running number
   "เลขหมวด": "Category no.",
   "เลขหมวดใช้ในรหัสทรัพย์สิน RNP เช่น {example} ระบบจะออกเลขลำดับถัดไปของแต่ละหมวดในแต่ละปีให้ตอนเพิ่มทรัพย์สิน": "The category no. is part of the RNP asset code, e.g. {example}. When you add an asset, the next running number of its category in that year is filled in for you.",
-  "เลือกหมวดหมู่และปี ระบบจะกรอกเลขลำดับถัดไปให้ (รหัสในระบบ AST-xxxxx ออกให้อัตโนมัติ)": "Pick a category and year to fill in the next running number (the AST-xxxxx system code is generated automatically)",
+  "เลือกหมวดหมู่และปี ระบบจะกรอกเลขลำดับถัดไปให้ (รหัสในระบบ SAM-xxxx ออกให้อัตโนมัติ)": "Pick a category and year to fill in the next running number (the SAM-xxxx system code is generated automatically)",
   "เลือกหมวดหมู่และปี ระบบจะกรอกเลขลำดับถัดไปให้": "Pick a category and year to fill in the next running number",
   "หมวดหมู่นี้ยังไม่มีเลขหมวด ตั้งได้ที่เมนูข้อมูลหลัก > หมวดหมู่ หรือพิมพ์รหัสเอง": "This category has no category no. yet. Set it under Master data > Categories, or type the code yourself",
   "เลขล่าสุดของหมวดนี้ในปี {year}: {last} (มี {n} รายการ)": "Last number in this category for {year}: {last} ({n} items)",

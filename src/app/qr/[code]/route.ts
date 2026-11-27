@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { all, get } from "@/lib/db";
 
 /**
- * Opens an asset by its system code (AST-xxxxx), an earlier system code, or its RNP code; anything else becomes a search.
+ * Opens an asset by its system code (SAM-xxxx), an earlier system code, or its RNP code; anything else becomes a search.
  * `?m=1` (sent by the scanner on the /mobile pages) keeps the user on the mobile pages.
  */
 export async function GET(req: Request, { params }: { params: Promise<{ code: string }> }) {

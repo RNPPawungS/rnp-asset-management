@@ -120,7 +120,7 @@ export async function createAsset(fd: FormData) {
   checkSerial(str(fd, "serial_number"), "/assets/new");
   const custodianId = pickedCustodian(fd, "/assets/new");
   const image = await saveImage(fd);
-  const code = nextAssetCode();
+  const code = nextAssetCode(str(fd, "description"));
   const r = run(
     `INSERT INTO assets (code,rnp_code,title,description,category_id,location_id,custodian_id,holder_id,serial_number,value,purchase_date,image,status)
      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
@@ -283,7 +283,7 @@ export async function importAssets(fd: FormData) {
       if (why) return result.push({ ...row, status: "failed", reason: why });
       try {
         const holderId = holderCode ? get<{ id: number }>("SELECT id FROM members WHERE employee_code = ?", holderCode)?.id ?? null : null;
-        const code = nextAssetCode();
+        const code = nextAssetCode(col(r, "description", 1));
         const res = run(
           `INSERT INTO assets (code,rnp_code,holder_id,title,description,category_id,location_id,serial_number,value,purchase_date) VALUES (?,?,?,?,?,?,?,?,?,?)`,
           code, rnp || null, holderId, title, col(r, "description", 1), findOrCreate("categories", category),

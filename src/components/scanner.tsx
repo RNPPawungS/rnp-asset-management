@@ -67,7 +67,7 @@ export function Scanner({ codes, mobile = false }: { codes: Code[]; mobile?: boo
         <h2 className="font-semibold">{t("ค้นหาด้วยรหัส")}</h2>
         <input
           id="scan-code" value={code} onChange={(e) => setCode(e.target.value)} list="asset-codes"
-          className={mobile ? "input py-3 font-mono text-base" : "input font-mono"} placeholder={t("รหัส RNP หรือรหัสในระบบ เช่น RNP-IT-2026-01-0001, AST-00001")} autoComplete="off"
+          className={mobile ? "input py-3 font-mono text-base" : "input font-mono"} placeholder={t("รหัส RNP หรือรหัสในระบบ เช่น RNP-IT-2026-01-0001, SAM-0001")} autoComplete="off"
         />
         <datalist id="asset-codes">
           {codes.flatMap((c) => [
@@ -75,7 +75,7 @@ export function Scanner({ codes, mobile = false }: { codes: Code[]; mobile?: boo
             <option key={`c${c.id}`} value={c.code} data-id={c.id}>{c.title}</option>,
           ])}
         </datalist>
-        <p className="text-xs text-zinc-500">{t("พิมพ์ได้ทั้งรหัสทรัพย์สิน RNP และรหัสในระบบ (AST-xxxxx) ไม่ต้องสนใจตัวพิมพ์เล็กใหญ่")}</p>
+        <p className="text-xs text-zinc-500">{t("พิมพ์ได้ทั้งรหัสทรัพย์สิน RNP และรหัสในระบบ (SAM-xxxx) ไม่ต้องสนใจตัวพิมพ์เล็กใหญ่")}</p>
         <button className={mobile ? "btn-primary w-full py-3 text-base" : "btn-primary w-full"}>{t("เปิดดู")}</button>
       </form>
     </div>
