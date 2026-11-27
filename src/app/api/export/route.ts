@@ -12,7 +12,7 @@ export async function GET(req: Request) {
   let rows: unknown[][] = [];
   if (sp.get("template")) {
     header = ["title", "description", "category", "location", "serial_number", "value", "purchase_date", "rnp_code", "holder_code"];
-    rows = [["iPad Air", "", "คอมพิวเตอร์", "สำนักงานใหญ่ ชั้น 3", "IPAD-01", "24900", "2025-05-01", "RNP-IT-2025-01-0100", "EMP-0102"]];
+    rows = [["iPad Air", "สีเทา 256GB ใช้สำหรับฝ่ายขาย", "คอมพิวเตอร์", "สำนักงานใหญ่ ชั้น 3", "IPAD-01", "24900", "2025-05-01", "RNP-IT-2025-01-0100", "EMP-0102"]];
   } else {
     const where: string[] = [], params: unknown[] = [];
     if (sp.get("status")) { where.push("a.status=?"); params.push(sp.get("status")); }

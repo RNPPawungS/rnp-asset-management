@@ -577,4 +577,13 @@ export const EN: Record<string, string> = {
   "ไม่พบรหัสพนักงาน {code} จึงไม่ได้กำหนดผู้ถือครอง": "Employee ID {code} not found, so no holder was set",
   "หมายเลขซีเรียลและรหัส RNP ต้องไม่ซ้ำกับทรัพย์สินที่มีอยู่หรือแถวอื่นในไฟล์ แถวที่ไม่ผ่านจะไม่ถูกนำเข้า และแสดงเหตุผลในหน้าผลการนำเข้า": "Serial numbers and RNP codes must not repeat an existing asset or another row in the file. Rows that fail are not imported and are listed with the reason on the result page.",
   "พบหมายเลขซีเรียลซ้ำในข้อมูลเดิม {n} ชุด กรุณาแก้ให้ไม่ซ้ำ:": "{n} serial number(s) are shared by more than one existing asset. Please make them unique:",
+  // Asset CSV column guide
+  "ชื่อทรัพย์สิน (จำเป็น)": "Asset name (required)",
+  "รายละเอียด เช่น สเปก สี หรือหมายเหตุ (ใช้หัวคอลัมน์ detail หรือ รายละเอียด ก็ได้)": "Details such as specs, colour or notes (a detail or รายละเอียด header also works)",
+  "หมวดหมู่ (ถ้ายังไม่มีจะสร้างให้)": "Category (created if new)",
+  "สถานที่ (ถ้ายังไม่มีจะสร้างให้)": "Location (created if new)",
+  "หมายเลขซีเรียล (ห้ามซ้ำ)": "Serial number (must be unique)",
+  "วันที่ซื้อ รูปแบบ YYYY-MM-DD": "Purchase date, YYYY-MM-DD",
+  "รหัสทรัพย์สิน RNP (ห้ามซ้ำ)": "RNP asset code (must be unique)",
+  "รหัสพนักงานของผู้ถือครอง (ถ้ามี)": "Holder's employee ID (optional)",
 };
