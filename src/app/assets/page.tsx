@@ -15,8 +15,10 @@ export default async function Assets({ searchParams }: { searchParams: Promise<R
   const { t, fmtMoney } = await getI18n();
   // Every asset is rendered once; the quick filter below hides rows as the user types or picks,
   // so nothing needs Enter or a page reload. URL params only set the starting filter.
+  // `no` is a running number in the order assets were added (oldest = 1), so it stays with the asset
+  // whatever the filter, sort or page; it closes up when an asset is deleted.
   const assets = all<any>(
-    `SELECT a.*, c.name cat, c.color, l.name loc,
+    `SELECT a.*, ROW_NUMBER() OVER (ORDER BY a.id) no, c.name cat, c.color, l.name loc,
        m.name custodian, m.employee_code custodian_code, h.name holder, h.employee_code holder_code,
        (SELECT GROUP_CONCAT(t.name, ', ') FROM asset_tags at JOIN tags t ON t.id=at.tag_id WHERE at.asset_id=a.id) tags,
        (SELECT GROUP_CONCAT(t.name, '|') FROM asset_tags at JOIN tags t ON t.id=at.tag_id WHERE at.asset_id=a.id) tag_list,
@@ -89,6 +91,7 @@ export default async function Assets({ searchParams }: { searchParams: Promise<R
             <thead className="bg-zinc-50">
               <tr>
                 <th className="th w-8"></th>
+                <th className="th text-right">No.</th>
                 <th className="th">{t("รหัส RNP")}</th>
                 <th className="th">{t("ทรัพย์สิน")}</th>
                 <th className="th">{t("สถานะ")}</th>
@@ -108,6 +111,7 @@ export default async function Assets({ searchParams }: { searchParams: Promise<R
                   data-tag={a.tag_ids ?? ""}
                 >
                   <td className="td"><input type="checkbox" name="ids" value={a.id} form="labels" className="accent-orange-600" aria-label={t("เลือก {title}", { title: a.title })} /></td>
+                  <td className="td text-right tabular-nums text-xs text-zinc-500">{a.no}</td>
                   <td className="td whitespace-nowrap font-mono text-xs">{a.rnp_code ?? <span className="text-zinc-400">-</span>}</td>
                   <td className="td" data-v={a.title}>
                     <Link href={`/assets/${a.id}`} className="flex items-center gap-3">
