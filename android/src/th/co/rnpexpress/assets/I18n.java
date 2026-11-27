@@ -45,6 +45,10 @@ final class I18n {
         EN.put("ความเคลื่อนไหวล่าสุด", "Recent activity");
         EN.put("ค้นหาชื่อ รหัส RNP ซีเรียล ผู้ถือครอง...", "Search name, RNP code, serial, holder...");
         EN.put("ค้นหาด้วยรหัส", "Look up by code");
+        EN.put("สแกนบาร์โค้ด/QR ด้วยเครื่อง handheld หรือพิมพ์รหัส แตะไอคอนกล้องเพื่อสแกนด้วยกล้อง", "Scan the barcode/QR with the handheld or type the code. Tap the camera icon to scan with the camera");
+        EN.put("เปิดกล้องเพื่อสแกน", "Open camera to scan");
+        EN.put("ปิดกล้อง", "Close camera");
+        EN.put("ไม่สามารถเปิดกล้องได้ กรุณาอนุญาตการใช้กล้อง หรือพิมพ์รหัสด้านบน", "Couldn't open the camera. Allow camera access, or type the code above.");
         EN.put("จอง", "Book");
         EN.put("ซ่อมบำรุง", "Maintenance");
         EN.put("ดูทั้งหมด", "View all");
@@ -60,14 +64,14 @@ final class I18n {
         EN.put("ผู้ยืม:", "Borrower:");
         EN.put("พร้อมใช้งาน", "Available");
         EN.put("พิมพ์ชื่อหรือรหัสพนักงานเพื่อค้นหา", "Type a name or employee ID to search");
-        EN.put("พิมพ์ได้ทั้งรหัสทรัพย์สิน RNP และรหัสในระบบ (AST-xxxxx) ไม่ต้องสนใจตัวพิมพ์เล็กใหญ่", "Type either the RNP asset code or the system code (AST-xxxxx); case doesn't matter.");
+        EN.put("พิมพ์ได้ทั้งรหัสทรัพย์สิน RNP และรหัสในระบบ (SAM-xxxx) ไม่ต้องสนใจตัวพิมพ์เล็กใหญ่", "Type either the RNP asset code or the system code (SAM-xxxx); case doesn't matter.");
         EN.put("ภาษา", "Language");
         EN.put("มอบหมายให้ดูแล", "Assign custodian");
         EN.put("ยกเลิก", "Cancel");
         EN.put("ยังไม่มีการจอง", "No bookings yet");
         EN.put("ยังไม่มีความเคลื่อนไหว", "No activity yet");
         EN.put("ยังไม่มีทรัพย์สินในการจองนี้", "No assets in this booking yet");
-        EN.put("รหัส RNP หรือรหัสในระบบ เช่น RNP-IT-2026-01-0001, AST-00001", "RNP code or system code, e.g. RNP-IT-2026-01-0001, AST-00001");
+        EN.put("รหัส RNP หรือรหัสในระบบ เช่น RNP-IT-2026-01-0001, SAM-0001", "RNP code or system code, e.g. RNP-IT-2026-01-0001, SAM-0001");
         EN.put("รับคืน / กำลังยืม", "Returns / On loan");
         EN.put("รับคืน", "Release");
         EN.put("รายละเอียด", "Details");
@@ -75,7 +79,6 @@ final class I18n {
         EN.put("สวัสดี", "Hello");
         EN.put("สิ้นสุด", "End");
         EN.put("สแกน QR", "Scan QR");
-        EN.put("ส่องกล้องไปที่ป้าย QR บนทรัพย์สิน หรือพิมพ์รหัส", "Point the camera at the asset's QR label, or type its code");
         EN.put("ออกจากระบบ", "Sign out");
         EN.put("เปิดดู", "Open");
         EN.put("เปิดในเวอร์ชันเต็ม", "Open in full version");
@@ -91,7 +94,6 @@ final class I18n {
         EN.put("ไม่พบทรัพย์สินที่ตรงกับการค้นหา", "No assets match your search");
         EN.put("ไม่พบรายชื่อที่ตรงกับ \"{q}\"", "No one matches \"{q}\"");
         EN.put("ไม่มีการจองในรายการนี้", "No bookings in this list");
-        EN.put("ไม่สามารถเปิดกล้องได้ กรุณาอนุญาตการใช้กล้อง หรือพิมพ์รหัสด้านล่าง", "Couldn't open the camera. Allow camera access, or type the code below.");
         EN.put("— ไม่ระบุ —", "— Not set —");
         EN.put("หน้าหลัก", "Home");
         EN.put("สแกน", "Scan");

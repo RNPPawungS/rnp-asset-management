@@ -85,6 +85,7 @@ public class MainActivity extends Activity {
         int id;
         String q = "", status = "";
         boolean allHistory;
+        boolean camera; // scan page: the camera was opened (handheld code box otherwise)
         boolean dirty = true;
         String flash; boolean flashOk;
         FrameLayout holder;
@@ -1325,53 +1326,108 @@ public class MainActivity extends Activity {
 
     // ------------------------------------------------------------------ สแกน
 
+    /**
+     * Handhelds are the main use: their scanner types the code into the focused box and presses
+     * Enter, so the page opens on the code box (no camera, no keyboard popping up). Phones without
+     * a scanner tap the camera icon at the end of the box to scan with the camera instead.
+     */
     private void renderScan(final Route r) {
         stopScanner();
         LinearLayout p = page(r);
-        title(p, I18n.t("สแกน QR"), I18n.t("ส่องกล้องไปที่ป้าย QR บนทรัพย์สิน หรือพิมพ์รหัส"));
-        LinearLayout cam = ui.card();
-        cam.setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12));
-        scanner = new QrScanView(this);
-        scanner.setBackground(Ui.round(Ui.ZINC_900, ui.dp(8), 0, 0));
-        scanner.setClipToOutline(true);
-        final int side = getResources().getDisplayMetrics().widthPixels - ui.dp(32 + 24);
-        cam.addView(scanner, Ui.lp(Ui.MATCH, side));
-        final TextView status = ui.text("", 14, Ui.AMBER_700);
-        cam.addView(status);
-        p.addView(cam, ui.below(16));
-        scanner.setListener(new QrScanView.Listener() {
-            @Override public void onQr(String text) { lookup(r, text, status); }
-            @Override public void onCameraError() {
-                status.setPadding(0, ui.dp(8), 0, 0);
-                status.setText(I18n.t("ไม่สามารถเปิดกล้องได้ กรุณาอนุญาตการใช้กล้อง หรือพิมพ์รหัสด้านล่าง"));
-            }
-        });
+        title(p, I18n.t("สแกน QR"), I18n.t("สแกนบาร์โค้ด/QR ด้วยเครื่อง handheld หรือพิมพ์รหัส แตะไอคอนกล้องเพื่อสแกนด้วยกล้อง"));
 
         LinearLayout form = ui.card();
         form.setPadding(ui.dp(16), ui.dp(16), ui.dp(16), ui.dp(16));
         form.addView(ui.bold(I18n.t("ค้นหาด้วยรหัส"), 16, Ui.ZINC_900), ui.below(12));
-        final EditText code = input(I18n.t("รหัส RNP หรือรหัสในระบบ เช่น RNP-IT-2026-01-0001, AST-00001"), false);
+        // The box: the code field with the camera icon inside its right end.
+        LinearLayout box = ui.hbox();
+        box.setBackground(Ui.round(Color.WHITE, ui.dp(8), Ui.ZINC_300, ui.dp(1)));
+        final EditText code = input(I18n.t("รหัส RNP หรือรหัสในระบบ เช่น RNP-IT-2026-01-0001, SAM-0001"), false);
+        code.setBackground(null);
         code.setTypeface(Typeface.MONOSPACE);
         code.setImeOptions(EditorInfo.IME_ACTION_GO);
         code.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        code.setSelectAllOnFocus(true);
+        box.addView(code, Ui.weight(1));
+        final TextView camBtn = ui.text("📷", 22, Ui.ZINC_700);
+        camBtn.setGravity(Gravity.CENTER);
+        camBtn.setContentDescription(I18n.t("เปิดกล้องเพื่อสแกน"));
+        LinearLayout.LayoutParams cl = Ui.lp(ui.dp(48), ui.dp(48));
+        cl.rightMargin = ui.dp(2);
+        box.addView(camBtn, cl);
+        form.addView(box, ui.below(8));
+        final TextView status = ui.text("", 14, Ui.AMBER_700);
+        form.addView(status, ui.below(4));
+        form.addView(ui.text(I18n.t("พิมพ์ได้ทั้งรหัสทรัพย์สิน RNP และรหัสในระบบ (SAM-xxxx) ไม่ต้องสนใจตัวพิมพ์เล็กใหญ่"), 12, Ui.ZINC_500), ui.below(12));
+
         final Runnable open = new Runnable() {
             @Override public void run() {
                 String v = code.getText().toString().trim();
                 if (v.isEmpty()) return;
                 hideKeyboard();
+                code.selectAll(); // the next scan replaces this code instead of adding to it
                 lookup(r, v, status);
             }
         };
         code.setOnEditorActionListener(new TextView.OnEditorActionListener() {
-            @Override public boolean onEditorAction(TextView v, int id, KeyEvent ev) { open.run(); return true; }
+            @Override public boolean onEditorAction(TextView v, int id, KeyEvent ev) {
+                // A handheld's Enter arrives as a key down and a key up: open once, on the down.
+                if (ev == null || ev.getAction() == KeyEvent.ACTION_DOWN) open.run();
+                return true;
+            }
         });
-        form.addView(code, ui.below(8));
-        form.addView(ui.text(I18n.t("พิมพ์ได้ทั้งรหัสทรัพย์สิน RNP และรหัสในระบบ (AST-xxxxx) ไม่ต้องสนใจตัวพิมพ์เล็กใหญ่"), 12, Ui.ZINC_500), ui.below(12));
         form.addView(ui.button(I18n.t("เปิดดู"), Ui.PRIMARY, new View.OnClickListener() {
             @Override public void onClick(View v) { open.run(); }
         }), Ui.lp(Ui.MATCH, Ui.WRAP));
         p.addView(form, ui.below(16));
-        startCamera(true);
+
+        // The camera, shown only after the icon is tapped (and again when coming back to this page).
+        final LinearLayout cam = ui.card();
+        cam.setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12));
+        cam.setVisibility(View.GONE);
+        p.addView(cam, ui.below(16));
+        final Runnable showCamera = new Runnable() {
+            @Override public void run() {
+                stopScanner();
+                cam.removeAllViews();
+                scanner = new QrScanView(MainActivity.this);
+                scanner.setBackground(Ui.round(Ui.ZINC_900, ui.dp(8), 0, 0));
+                scanner.setClipToOutline(true);
+                int side = getResources().getDisplayMetrics().widthPixels - ui.dp(32 + 24);
+                cam.addView(scanner, Ui.lp(Ui.MATCH, side));
+                LinearLayout.LayoutParams closeLp = Ui.lp(Ui.MATCH, Ui.WRAP);
+                closeLp.topMargin = ui.dp(12);
+                cam.addView(ui.button(I18n.t("ปิดกล้อง"), Ui.SECONDARY, new View.OnClickListener() {
+                    @Override public void onClick(View v) {
+                        r.camera = false;
+                        stopScanner();
+                        cam.removeAllViews();
+                        cam.setVisibility(View.GONE);
+                        camBtn.setTextColor(Ui.ZINC_700);
+                        code.requestFocus();
+                    }
+                }), closeLp);
+                cam.setVisibility(View.VISIBLE);
+                camBtn.setTextColor(Ui.ORANGE_600);
+                scanner.setListener(new QrScanView.Listener() {
+                    @Override public void onQr(String text) { lookup(r, text, status); }
+                    @Override public void onCameraError() {
+                        status.setText(I18n.t("ไม่สามารถเปิดกล้องได้ กรุณาอนุญาตการใช้กล้อง หรือพิมพ์รหัสด้านบน"));
+                    }
+                });
+                startCamera(true);
+            }
+        };
+        ui.tap(camBtn, new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                hideKeyboard();
+                if (scanner != null) return; // already open
+                r.camera = true;
+                showCamera.run();
+            }
+        });
+        if (r.camera) showCamera.run();
+        code.requestFocus();
     }
 
     /** A scanned label or typed code: open the asset, or the list of matches; otherwise say so and keep scanning. */
@@ -1381,7 +1437,6 @@ public class MainActivity extends Activity {
             resumeScanSoon();
             return;
         }
-        status.setPadding(0, ui.dp(8), 0, 0);
         status.setText("…");
         io.execute(new Runnable() {
             @Override public void run() {
