@@ -196,13 +196,13 @@ export const EN: Record<string, string> = {
   "{n} ป้าย (ทั้งหมด)": "{n} labels (all)",
   "ติดบนทรัพย์สินเพื่อสแกนเปิดดูข้อมูล": "stick them on assets to scan and open their details",
   // Scan
-  "สแกนป้าย QR บนทรัพย์สินเพื่อเปิดดูข้อมูล หรือพิมพ์รหัสทรัพย์สิน RNP / รหัสในระบบ": "Scan an asset's QR label to open it, or type its RNP code / system code",
+  "สแกนป้าย QR บนทรัพย์สินเพื่อเปิดดูข้อมูล หรือพิมพ์รหัสทรัพย์สิน RNP / รหัสในระบบ / S/N": "Scan an asset's QR label to open it, or type its RNP code / system code / S/N",
   "เบราว์เซอร์นี้ยังไม่รองรับการสแกนในหน้าเว็บ ใช้แอปกล้องของมือถือสแกนป้ายได้เลย หรือพิมพ์รหัสด้านล่าง": "This browser can't scan in the page. Use your phone's camera app to scan the label, or type the code below.",
   "ไม่สามารถเปิดกล้องได้ กรุณาอนุญาตการใช้กล้อง หรือพิมพ์รหัสด้านล่าง": "Couldn't open the camera. Allow camera access, or type the code below.",
   "เปิดกล้องเพื่อสแกน": "Open camera to scan",
-  "ค้นหาด้วยรหัส": "Look up by code",
-  "รหัส RNP หรือรหัสในระบบ เช่น RNP-IT-2026-01-0001, SAM-0001": "RNP code or system code, e.g. RNP-IT-2026-01-0001, SAM-0001",
-  "พิมพ์ได้ทั้งรหัสทรัพย์สิน RNP และรหัสในระบบ (SAM-xxxx) ไม่ต้องสนใจตัวพิมพ์เล็กใหญ่": "Type either the RNP asset code or the system code (SAM-xxxx); case doesn't matter.",
+  "ค้นหาด้วยรหัสหรือ S/N": "Look up by code or S/N",
+  "รหัส RNP, รหัสในระบบ หรือ S/N เช่น RNP-IT-2026-01-0001, SAM-0001": "RNP code, system code or S/N, e.g. RNP-IT-2026-01-0001, SAM-0001",
+  "พิมพ์ได้ทั้งรหัสทรัพย์สิน RNP, รหัสในระบบ (SAM-xxxx) และหมายเลขซีเรียล (S/N) ไม่ต้องสนใจตัวพิมพ์เล็กใหญ่": "Type the RNP asset code, the system code (SAM-xxxx) or the serial number (S/N); case doesn't matter.",
   "เปิดดู": "Open",
   "ไม่พบทรัพย์สินที่มีรหัส \"{code}\"": "No asset with code \"{code}\"",
   // Bookings

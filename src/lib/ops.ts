@@ -126,7 +126,11 @@ export function lookupCode(code: string): { id: number } | { search: string } | 
   if (hits.length === 1) return { id: hits[0].id };
   const alias = get<{ asset_id: number }>("SELECT asset_id FROM asset_code_aliases WHERE code = ?", code);
   if (alias) return { id: alias.asset_id };
-  if (all("SELECT 1 FROM assets WHERE code LIKE ? OR rnp_code LIKE ? OR title LIKE ? LIMIT 1", `%${code}%`, `%${code}%`, `%${code}%`).length) {
+  // The serial number (S/N), e.g. a handheld scanning the maker's barcode on the device.
+  const sn = all<{ id: number }>("SELECT id FROM assets WHERE upper(trim(serial_number)) = upper(?) LIMIT 2", code);
+  if (sn.length === 1) return { id: sn[0].id };
+  const like = `%${code}%`;
+  if (all("SELECT 1 FROM assets WHERE code LIKE ? OR rnp_code LIKE ? OR serial_number LIKE ? OR title LIKE ? LIMIT 1", like, like, like, like).length) {
     return { search: code };
   }
   return null;
