@@ -14,6 +14,7 @@ export default async function ImportAssets({ searchParams }: { searchParams: Pro
           {t("คอลัมน์ที่รองรับ (แถวแรกเป็นหัวตาราง):")}
           <code className="mt-2 block break-all rounded bg-white p-2 text-xs">title,description,category,location,serial_number,value,purchase_date,rnp_code,holder_code</code>
           <span className="mt-1 block text-xs">{t("holder_code คือรหัสพนักงานของผู้ถือครอง (ถ้ามี)")}</span>
+          <span className="mt-1 block text-xs">{t("หมายเลขซีเรียลและรหัส RNP ต้องไม่ซ้ำกับทรัพย์สินที่มีอยู่หรือแถวอื่นในไฟล์ แถวที่ไม่ผ่านจะไม่ถูกนำเข้า และแสดงเหตุผลในหน้าผลการนำเข้า")}</span>
           <a href="/api/export?template=1" className="mt-2 inline-block text-orange-700 hover:underline">{t("ดาวน์โหลดไฟล์ตัวอย่าง")}</a>
         </div>
         <label className="block">
