@@ -6,12 +6,12 @@ import { revalidatePath } from "next/cache";
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
-import { db, all, get, run, logActivity, nextAssetCode, assetCodeFree, UPLOAD_DIR } from "@/lib/db";
+import { db, all, get, run, logActivity, nextAssetCode, assetCodeFree, serialOwner, serialTakenMsg, UPLOAD_DIR } from "@/lib/db";
 import { currentUser, str, num, ASSET_STATUS, DOC_EXTS } from "@/lib/util";
 import { canSignIn, devLoginEnabled } from "@/lib/auth";
 import { createSession, SESSION_COOKIE, SESSION_MAX_AGE } from "@/lib/session";
 import { codeFromName, resolveRnpCode, validCategoryCode } from "@/lib/rnp-code";
-import { saveImportResult, type ImportRow } from "@/lib/import-results";
+import { saveImportResult, saveAssetImportResult, type ImportRow, type AssetImportRow } from "@/lib/import-results";
 import { OpError, addNoteOp, assignCustodyOp, bookingTransitionOp, conflicts, memberName, releaseCustodyOp, setHolderOp } from "@/lib/ops";
 
 function fail(to: string, msg: string): never {
@@ -80,6 +80,12 @@ function checkRnpCode(rnp: string, back: string, exceptId = 0) {
   }
 }
 
+/** Serial numbers are optional but must not repeat. */
+function checkSerial(sn: string, back: string, exceptId = 0) {
+  const owner = serialOwner(sn, exceptId);
+  if (owner) fail(back, serialTakenMsg(sn, owner));
+}
+
 /**
  * A system code typed on the edit form: required, short, no spaces or characters that break a QR
  * link (/ ? # %), and unique across system codes, RNP codes and old codes kept for printed labels.
@@ -111,6 +117,7 @@ export async function createAsset(fd: FormData) {
   // saved that number meanwhile, the next free one is used.
   const rnp = resolveRnpCode(str(fd, "rnp_code"), str(fd, "rnp_auto"), num(fd, "category_id"), num(fd, "rnp_year") ?? 0);
   checkRnpCode(rnp, "/assets/new");
+  checkSerial(str(fd, "serial_number"), "/assets/new");
   const custodianId = pickedCustodian(fd, "/assets/new");
   const image = await saveImage(fd);
   const code = nextAssetCode();
@@ -139,6 +146,9 @@ export async function updateAsset(fd: FormData) {
   if (!title) fail(back, "กรุณาระบุชื่อทรัพย์สิน");
   const rnp = str(fd, "rnp_code");
   checkRnpCode(rnp, back, id);
+  // Assets saved before duplicates were refused can still be edited; only a changed serial number is checked.
+  const serial = str(fd, "serial_number");
+  if (serial.toUpperCase() !== (before.serial_number ?? "").trim().toUpperCase()) checkSerial(serial, back, id);
   const code = fd.has("code") ? str(fd, "code").toUpperCase() : before.code;
   if (code !== before.code) checkSystemCode(code, back, id);
   const image = (await saveImage(fd)) ?? (fd.get("remove_image") ? null : before.image);
@@ -213,18 +223,24 @@ export async function releaseCustody(fd: FormData) {
   done(back, attempt(back, () => releaseCustodyOp(me.id, id)));
 }
 
-/** Bulk import from CSV: title,description,category,location,serial_number,value,purchase_date,rnp_code,holder_code */
+/**
+ * Bulk import from CSV: title,description,category,location,serial_number,value,purchase_date,rnp_code,holder_code.
+ * Each row is checked on its own; rows that pass are imported and the rest are listed on the result page with the reason.
+ */
 export async function importAssets(fd: FormData) {
   const me = await currentUser();
+  const back = "/assets/import";
   let text = str(fd, "csv");
   const f = fd.get("file");
-  if (f instanceof File && f.size > 0) text = (await f.text()).replace(/^﻿/, "");
+  if (f instanceof File && f.size > 0) text = await f.text();
+  text = text.replace(/^\uFEFF/, "");
   const rows = parseCsv(text).filter((r) => r.some((c) => c.trim()));
-  if (rows.length === 0) fail("/assets/import", "ไม่พบข้อมูลใน CSV");
+  if (rows.length === 0) fail(back, "ไม่พบข้อมูลใน CSV");
   const header = rows[0].map((h) => h.trim().toLowerCase());
-  const body = header.includes("title") ? rows.slice(1) : rows;
+  const hasHeader = header.includes("title");
+  const body = hasHeader ? rows.slice(1) : rows;
   const col = (r: string[], name: string, fallback: number) => {
-    const i = header.includes("title") ? header.indexOf(name) : fallback;
+    const i = hasHeader ? header.indexOf(name) : fallback;
     return i >= 0 ? (r[i] ?? "").trim() : "";
   };
   const findOrCreate = (table: "categories" | "locations", name: string) => {
@@ -234,27 +250,61 @@ export async function importAssets(fd: FormData) {
     if (table === "categories") return Number(run("INSERT INTO categories (name, code) VALUES (?, ?)", name, codeFromName(name)).lastInsertRowid);
     return Number(run(`INSERT INTO ${table} (name) VALUES (?)`, name).lastInsertRowid);
   };
-  let n = 0;
-  const dupes: string[] = [];
-  db.transaction(() => {
-    for (const r of body) {
-      const title = col(r, "title", 0);
-      if (!title) continue;
-      const rnp = col(r, "rnp_code", 7);
-      if (rnp && get("SELECT 1 FROM assets WHERE rnp_code = ?", rnp)) { dupes.push(rnp); continue; }
-      const value = col(r, "value", 5);
-      const res = run(
-        `INSERT INTO assets (code,rnp_code,holder_id,title,description,category_id,location_id,serial_number,value,purchase_date) VALUES (?,?,?,?,?,?,?,?,?,?)`,
-        nextAssetCode(), rnp || null,
-        get<{ id: number }>("SELECT id FROM members WHERE employee_code = ?", col(r, "holder_code", 8))?.id ?? null, title, col(r, "description", 1), findOrCreate("categories", col(r, "category", 2)),
-        findOrCreate("locations", col(r, "location", 3)), col(r, "serial_number", 4),
-        value ? Number(value.replace(/,/g, "")) : null, col(r, "purchase_date", 6) || null,
-      );
-      logActivity({ assetId: Number(res.lastInsertRowid), actorId: me.id, type: "created", message: "นำเข้าจากไฟล์ CSV" });
-      n++;
+  const result: AssetImportRow[] = [];
+  // Values already used by an earlier row of this file, with that row's line number.
+  const seenRnp = new Map<string, number>(), seenSerial = new Map<string, number>();
+  const first = hasHeader ? 2 : 1;
+  /** Why a row can't be imported, or null when it can. */
+  const problem = (title: string, rnp: string, serial: string, value: string, date: string) => {
+    if (!title) return "ไม่มีชื่อทรัพย์สิน (title)";
+    if (rnp) {
+      if (seenRnp.has(rnp.toUpperCase())) return `รหัส RNP ซ้ำกับแถวที่ ${seenRnp.get(rnp.toUpperCase())} ในไฟล์`;
+      if (get("SELECT 1 FROM assets WHERE upper(rnp_code) = upper(?)", rnp)) return `รหัสทรัพย์สิน RNP "${rnp}" ถูกใช้กับทรัพย์สินอื่นแล้ว`;
+      if (get("SELECT 1 FROM assets WHERE upper(code) = upper(?)", rnp)) return `รหัสทรัพย์สิน RNP "${rnp}" ซ้ำกับรหัสในระบบของทรัพย์สินอื่น`;
     }
+    if (serial) {
+      if (seenSerial.has(serial.toUpperCase())) return `หมายเลขซีเรียลซ้ำกับแถวที่ ${seenSerial.get(serial.toUpperCase())} ในไฟล์`;
+      const owner = serialOwner(serial);
+      if (owner) return serialTakenMsg(serial, owner);
+    }
+    if (value && !Number.isFinite(Number(value.replace(/,/g, "")))) return `มูลค่าไม่ใช่ตัวเลข: ${value}`;
+    if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) return `วันที่ซื้อต้องอยู่ในรูปแบบ YYYY-MM-DD: ${date}`;
+    return null;
+  };
+  db.transaction(() => {
+    body.forEach((r, i) => {
+      const line = first + i;
+      const title = col(r, "title", 0), rnp = col(r, "rnp_code", 7), serial = col(r, "serial_number", 4);
+      const category = col(r, "category", 2), location = col(r, "location", 3);
+      const value = col(r, "value", 5), date = col(r, "purchase_date", 6), holderCode = col(r, "holder_code", 8);
+      const row = { line, title, rnp_code: rnp, serial_number: serial, category, location };
+      const why = problem(title, rnp, serial, value, date);
+      if (why) return result.push({ ...row, status: "failed", reason: why });
+      try {
+        const holderId = holderCode ? get<{ id: number }>("SELECT id FROM members WHERE employee_code = ?", holderCode)?.id ?? null : null;
+        const code = nextAssetCode();
+        const res = run(
+          `INSERT INTO assets (code,rnp_code,holder_id,title,description,category_id,location_id,serial_number,value,purchase_date) VALUES (?,?,?,?,?,?,?,?,?,?)`,
+          code, rnp || null, holderId, title, col(r, "description", 1), findOrCreate("categories", category),
+          findOrCreate("locations", location), serial || null,
+          value ? Number(value.replace(/,/g, "")) : null, date || null,
+        );
+        const id = Number(res.lastInsertRowid);
+        logActivity({ assetId: id, actorId: me.id, type: "created", message: "นำเข้าจากไฟล์ CSV" });
+        if (rnp) seenRnp.set(rnp.toUpperCase(), line);
+        if (serial) seenSerial.set(serial.toUpperCase(), line);
+        result.push({ ...row, status: "added", asset: { id, code },
+          note: holderCode && !holderId ? `ไม่พบรหัสพนักงาน ${holderCode} จึงไม่ได้กำหนดผู้ถือครอง` : undefined });
+      } catch (e) {
+        // One bad row must not stop the rest of the file.
+        result.push({ ...row, status: "failed", reason: e instanceof Error ? e.message : String(e) });
+      }
+    });
   })();
-  done("/assets", `นำเข้าทรัพย์สิน ${n} รายการ` + (dupes.length ? ` (ข้าม ${dupes.length} รายการที่รหัส RNP ซ้ำ: ${dupes.join(", ")})` : ""));
+  if (result.length === 0) fail(back, "ไม่พบข้อมูลทรัพย์สินใน CSV");
+  const id = saveAssetImportResult(f instanceof File && f.size > 0 ? f.name : "ข้อมูลที่วาง", result);
+  revalidatePath("/", "layout");
+  redirect(`/assets/import/result?id=${id}`);
 }
 
 function parseCsv(text: string): string[][] {

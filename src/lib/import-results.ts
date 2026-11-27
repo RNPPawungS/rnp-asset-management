@@ -19,3 +19,21 @@ export function saveImportResult(file: string, rows: ImportRow[]) {
 }
 
 export const getImportResult = (id: string) => store.get(id);
+
+/** One row of an asset CSV import: imported as a new asset, or not imported with the reason. */
+export type AssetImportRow = {
+  line: number; title: string; rnp_code: string; serial_number: string; category: string; location: string;
+  status: "added" | "failed"; reason?: string; asset?: { id: number; code: string }; note?: string;
+};
+export type AssetImportResult = { id: string; at: string; file: string; rows: AssetImportRow[] };
+
+const assetStore: Map<string, AssetImportResult> = ((globalThis as any).__assetImports ??= new Map());
+
+export function saveAssetImportResult(file: string, rows: AssetImportRow[]) {
+  const id = crypto.randomUUID();
+  assetStore.set(id, { id, at: new Date().toISOString(), file, rows });
+  while (assetStore.size > KEEP) assetStore.delete(assetStore.keys().next().value!);
+  return id;
+}
+
+export const getAssetImportResult = (id: string) => assetStore.get(id);

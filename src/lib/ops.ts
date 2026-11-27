@@ -1,4 +1,4 @@
-import { db, all, get, run, logActivity, nextAssetCode } from "./db";
+import { db, all, get, run, logActivity, nextAssetCode, serialOwner, serialTakenMsg } from "./db";
 import { resolveRnpCode } from "./rnp-code";
 import { ASSET_STATUS } from "./util";
 
@@ -149,6 +149,8 @@ export function createAssetOp(meId: number, a: {
     const rnp = resolveRnpCode(a.rnp_code, a.rnp_auto, a.category_id, a.year);
     if (rnp && get("SELECT 1 FROM assets WHERE upper(rnp_code) = upper(?)", rnp)) refuse(`รหัสทรัพย์สิน RNP "${rnp}" ถูกใช้กับทรัพย์สินอื่นแล้ว`);
     if (rnp && get("SELECT 1 FROM assets WHERE upper(code) = upper(?)", rnp)) refuse(`รหัสทรัพย์สิน RNP "${rnp}" ซ้ำกับรหัสในระบบของทรัพย์สินอื่น`);
+    const snOwner = serialOwner(a.serial_number);
+    if (snOwner) refuse(serialTakenMsg(a.serial_number, snOwner));
     const r = run(
       `INSERT INTO assets (code,rnp_code,title,description,category_id,location_id,holder_id,serial_number,status) VALUES (?,?,?,?,?,?,?,?,'available')`,
       nextAssetCode(), rnp || null, a.title, a.description || null, a.category_id, a.location_id, a.holder_id, a.serial_number || null,

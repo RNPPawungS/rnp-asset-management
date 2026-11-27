@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { all } from "@/lib/db";
+import { all, duplicateSerials } from "@/lib/db";
 import { ASSET_STATUS } from "@/lib/util";
 import { getI18n } from "@/lib/i18n/server";
 import { AssetStatus, CategoryBadge, Flash, PageHeader, Thumb } from "@/components/ui";
@@ -27,6 +27,7 @@ export default async function Assets({ searchParams }: { searchParams: Promise<R
      LEFT JOIN members m ON m.id=a.custodian_id LEFT JOIN members h ON h.id=a.holder_id
      ORDER BY a.id DESC`,
   );
+  const dupSerials = duplicateSerials();
   const categories = all<any>("SELECT * FROM categories ORDER BY name");
   const locations = all<any>("SELECT * FROM locations ORDER BY name");
   const tags = all<any>("SELECT * FROM tags ORDER BY name");
@@ -59,6 +60,21 @@ export default async function Assets({ searchParams }: { searchParams: Promise<R
         </>}
       />
       <Flash sp={sp} />
+      {dupSerials.length > 0 && (
+        <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          ⚠️ {t("พบหมายเลขซีเรียลซ้ำในข้อมูลเดิม {n} ชุด กรุณาแก้ให้ไม่ซ้ำ:", { n: dupSerials.length })}
+          <ul className="mt-1 space-y-0.5 text-xs">
+            {dupSerials.map((d) => (
+              <li key={d.sn}>
+                <span className="font-mono">{d.sn}</span>:{" "}
+                {d.assets.map((a, i) => (
+                  <span key={a.id}>{i > 0 && ", "}<Link href={`/assets/${a.id}/edit`} className="font-mono text-orange-700 hover:underline">{a.code}</Link></span>
+                ))}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {/* Column filters on the table do the per-field filtering; this box searches every field at once.
           Filters linked from other pages (?status=, ?holder=, ...) stay as hidden inputs and are listed below. */}
       <form id="asset-filter" className="card mb-4 p-4" role="search">

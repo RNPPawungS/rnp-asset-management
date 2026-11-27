@@ -172,3 +172,27 @@ export function nextAssetCode() {
     if (assetCodeFree(code)) return code;
   }
 }
+
+/**
+ * The asset that already uses serial number `sn`, if any. Serial numbers must not repeat; they are
+ * compared trimmed and ignoring case, and a blank one is allowed on any number of assets.
+ */
+export function serialOwner(sn: string, exceptId = 0) {
+  const s = sn.trim();
+  if (!s) return undefined;
+  return get<{ id: number; code: string; title: string }>(
+    "SELECT id, code, title FROM assets WHERE id != ? AND upper(trim(serial_number)) = upper(?) LIMIT 1", exceptId, s,
+  );
+}
+
+/** The message shown when a serial number is already taken. */
+export const serialTakenMsg = (sn: string, owner: { code: string; title: string }) =>
+  `หมายเลขซีเรียล "${sn.trim()}" ถูกใช้กับทรัพย์สินอื่นแล้ว (${owner.code} ${owner.title})`;
+
+/** Serial numbers that more than one asset shares (saved before duplicates were refused), with those assets. */
+export function duplicateSerials() {
+  return all<{ sn: string; assets: string }>(
+    `SELECT MIN(trim(serial_number)) sn, GROUP_CONCAT(id || '|' || code, ',') assets FROM assets
+     WHERE trim(COALESCE(serial_number, '')) != '' GROUP BY upper(trim(serial_number)) HAVING COUNT(*) > 1 ORDER BY sn`,
+  ).map((r) => ({ sn: r.sn, assets: r.assets.split(",").map((x) => { const [id, code] = x.split("|"); return { id: Number(id), code }; }) }));
+}
