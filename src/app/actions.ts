@@ -429,10 +429,15 @@ export async function deleteTag(fd: FormData) {
   done("/tags", "ลบแท็กแล้ว");
 }
 
-/** The posted department_id, if it names an existing department. */
-function departmentId(fd: FormData) {
-  const id = num(fd, "department_id");
-  return id && get("SELECT 1 FROM departments WHERE id = ?", id) ? id : null;
+/**
+ * The posted department picker value: "12" (department 12) or "12:5" (department 12, sub-department 5).
+ * Unknown ids are dropped, and a sub-department must belong to the department it is posted with.
+ */
+function departmentRef(fd: FormData): { dept: number | null; sub: number | null } {
+  const [d, s] = str(fd, "department_id").split(":").map((v) => Number(v) || null);
+  const dept = d && get("SELECT 1 FROM departments WHERE id = ?", d) ? d : null;
+  const sub = dept && s && get("SELECT 1 FROM sub_departments WHERE id = ? AND department_id = ?", s, dept) ? s : null;
+  return { dept, sub };
 }
 
 /** Finds a department by name (ignoring case and surrounding spaces), creating it when missing. */
@@ -441,6 +446,14 @@ function findOrCreateDepartment(name: string) {
   if (!n) return null;
   const ex = get<{ id: number }>("SELECT id FROM departments WHERE lower(name) = lower(?)", n);
   return ex ? ex.id : Number(run("INSERT INTO departments (name) VALUES (?)", n).lastInsertRowid);
+}
+
+/** Same for a sub-department (แผนกย่อย) inside `deptId`. */
+function findOrCreateSubDepartment(deptId: number | null, name: string) {
+  const n = name.trim();
+  if (!deptId || !n) return null;
+  const ex = get<{ id: number }>("SELECT id FROM sub_departments WHERE department_id = ? AND lower(name) = lower(?)", deptId, n);
+  return ex ? ex.id : Number(run("INSERT INTO sub_departments (department_id, name) VALUES (?, ?)", deptId, n).lastInsertRowid);
 }
 
 export async function saveDepartment(fd: FormData) {
@@ -454,6 +467,29 @@ export async function saveDepartment(fd: FormData) {
   }
   run("INSERT INTO departments (name) VALUES (?)", name);
   done("/departments", "เพิ่มแผนกแล้ว");
+}
+
+/** Adds (department_id + name) or renames (id + name) a sub-department. */
+export async function saveSubDepartment(fd: FormData) {
+  const id = num(fd, "id");
+  const name = str(fd, "name");
+  const deptId = id ? get<{ department_id: number }>("SELECT department_id FROM sub_departments WHERE id=?", id)?.department_id : num(fd, "department_id");
+  if (!deptId || !get("SELECT 1 FROM departments WHERE id=?", deptId)) fail("/departments", "ไม่พบแผนก");
+  if (!name) fail("/departments", "กรุณาระบุชื่อแผนกย่อย");
+  if (get("SELECT 1 FROM sub_departments WHERE department_id=? AND lower(name)=lower(?) AND id != ?", deptId, name, id ?? 0)) fail("/departments", `มีแผนกย่อย "${name}" ในแผนกนี้อยู่แล้ว`);
+  if (id) {
+    run("UPDATE sub_departments SET name=? WHERE id=?", name, id);
+    done("/departments", "บันทึกแผนกย่อยแล้ว");
+  }
+  run("INSERT INTO sub_departments (department_id, name) VALUES (?, ?)", deptId, name);
+  done("/departments", "เพิ่มแผนกย่อยแล้ว");
+}
+
+export async function deleteSubDepartment(fd: FormData) {
+  const id = Number(fd.get("id"));
+  refuseDelete("/departments", "แผนกย่อย", usage(id, [["SELECT COUNT(*) n FROM members WHERE sub_department_id=?", "ผู้ถือครอง"]]));
+  run("DELETE FROM sub_departments WHERE id=?", id);
+  done("/departments", "ลบแผนกย่อยแล้ว");
 }
 
 export async function deleteDepartment(fd: FormData) {
@@ -484,18 +520,19 @@ export async function saveMember(fd: FormData) {
   else if (role === "admin") custodian = 1;
   else if (before?.role === "admin" && role !== before.role) custodian = 0;
   role = custodianRole(custodian, role);
+  const dept = departmentRef(fd);
   if (id) {
     if (before?.is_custodian && !custodian) {
       if ((await currentUser()).id === id) fail(back, "นำตัวเองออกจากรายชื่อผู้ดูแลไม่ได้ (จะเข้าสู่ระบบไม่ได้อีก)");
       const held = get<{ n: number }>("SELECT COUNT(*) n FROM assets WHERE custodian_id = ? AND status = 'in_custody'", id)!.n;
       if (held) fail(back, `นำออกจากรายชื่อผู้ดูแลไม่ได้ เพราะยังดูแลทรัพย์สินอยู่ ${held} รายการ`);
     }
-    run("UPDATE members SET name=?, employee_code=?, email=?, position=?, department_id=?, role=?, phone=?, is_custodian=? WHERE id=?",
-      name, code || null, str(fd, "email"), str(fd, "position"), departmentId(fd), role, str(fd, "phone"), custodian, id);
+    run("UPDATE members SET name=?, employee_code=?, email=?, position=?, department_id=?, sub_department_id=?, role=?, phone=?, is_custodian=? WHERE id=?",
+      name, code || null, str(fd, "email"), str(fd, "position"), dept.dept, dept.sub, role, str(fd, "phone"), custodian, id);
     done(back, "บันทึกแล้ว");
   }
-  run("INSERT INTO members (name, employee_code, email, position, department_id, role, phone, is_custodian) VALUES (?,?,?,?,?,?,?,?)",
-    name, code || null, str(fd, "email"), str(fd, "position"), departmentId(fd), role, str(fd, "phone"), custodian);
+  run("INSERT INTO members (name, employee_code, email, position, department_id, sub_department_id, role, phone, is_custodian) VALUES (?,?,?,?,?,?,?,?,?)",
+    name, code || null, str(fd, "email"), str(fd, "position"), dept.dept, dept.sub, role, str(fd, "phone"), custodian);
   done("/members", "เพิ่มผู้ถือครองแล้ว");
 }
 
@@ -513,8 +550,8 @@ function splitNrmsName(raw: string) {
 
 /**
  * Bulk import holders from CSV. Accepts the NRMS export (Id,Name,Custodies with Name as
- * "code|position|name") or plain columns employee_code,name,position,phone,email,department.
- * Department names are matched to the department master data and added there when new.
+ * "code|position|name") or plain columns employee_code,name,position,phone,email,department,sub_department.
+ * Department and sub-department names are matched to the master data and added there when new.
  * Rows whose employee code already exists are skipped, or updated when mode=update.
  */
 export async function importMembers(fd: FormData) {
@@ -539,13 +576,14 @@ export async function importMembers(fd: FormData) {
   const first = hasHeader ? 2 : 1;
   body.forEach((r, i) => {
     const line = first + i;
-    let code: string, name: string, position: string, phone = "", email = "", department = "";
+    let code: string, name: string, position: string, phone = "", email = "", department = "", subDepartment = "";
     if (nrms) ({ code, name, position } = splitNrmsName(col(r, "name", 1)));
     else {
       code = col(r, "employee_code", 0); name = col(r, "name", 1); position = col(r, "position", 2);
       phone = col(r, "phone", 3); email = col(r, "email", 4); department = col(r, "department", 5);
+      subDepartment = col(r, "sub_department", 6);
     }
-    const row = { line, code, name, position, department };
+    const row = { line, code, name, position, department: [department, department && subDepartment].filter(Boolean).join(" / ") };
     if (!name) return result.push({ ...row, status: "failed", reason: "ไม่มีชื่อ-นามสกุล" });
     if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return result.push({ ...row, status: "failed", reason: `อีเมลไม่ถูกต้อง: ${email}` });
     if (code && seen.has(code)) return result.push({ ...row, status: "skipped", reason: `รหัสซ้ำกับแถวที่ ${seen.get(code)} ในไฟล์` });
@@ -554,15 +592,19 @@ export async function importMembers(fd: FormData) {
       const ex = code ? get<{ id: number }>("SELECT id FROM members WHERE employee_code = ?", code) : undefined;
       if (ex && !update) return result.push({ ...row, status: "skipped", reason: "รหัสพนักงานมีในระบบแล้ว" });
       const deptId = findOrCreateDepartment(department);
+      const subId = findOrCreateSubDepartment(deptId, subDepartment);
       if (ex) {
-        run(`UPDATE members SET name=?, position=COALESCE(NULLIF(?, ''), position), department_id=COALESCE(?, department_id),
+        // A new department clears the old sub-department unless the file names one in the new department.
+        run(`UPDATE members SET name=?, position=COALESCE(NULLIF(?, ''), position),
+               sub_department_id=CASE WHEN ? IS NOT NULL THEN ? WHEN ? IS NOT NULL AND ? IS NOT department_id THEN NULL ELSE sub_department_id END,
+               department_id=COALESCE(?, department_id),
                phone=COALESCE(NULLIF(?, ''), phone), email=COALESCE(NULLIF(?, ''), email) WHERE id=?`,
-          name, position, deptId, phone, email, ex.id);
+          name, position, subId, subId, deptId, deptId, deptId, phone, email, ex.id);
         return result.push({ ...row, status: "updated" });
       }
       // Imported employees are holders only; the custodian list is for administrators.
-      run("INSERT INTO members (name, employee_code, position, department_id, phone, email, role, is_custodian) VALUES (?,?,?,?,?,?, 'staff', 0)",
-        name, code || null, position || null, deptId, phone || null, email || null);
+      run("INSERT INTO members (name, employee_code, position, department_id, sub_department_id, phone, email, role, is_custodian) VALUES (?,?,?,?,?,?,?, 'staff', 0)",
+        name, code || null, position || null, deptId, subId, phone || null, email || null);
       result.push({ ...row, status: "added" });
     } catch (e) {
       // One bad row must not stop the rest of the file.
@@ -625,8 +667,9 @@ export async function addCustodian(fd: FormData) {
   if (!name) fail("/custodians", "กรุณาเลือกผู้ถือครอง หรือกรอกชื่อผู้ดูแลใหม่");
   const code = str(fd, "employee_code");
   checkEmployeeCode(code, "/custodians");
-  run("INSERT INTO members (name, employee_code, email, position, department_id, phone, role, is_custodian) VALUES (?,?,?,?,?,?, 'admin', 1)",
-    name, code || null, str(fd, "email"), str(fd, "position"), departmentId(fd), str(fd, "phone"));
+  const dept = departmentRef(fd);
+  run("INSERT INTO members (name, employee_code, email, position, department_id, sub_department_id, phone, role, is_custodian) VALUES (?,?,?,?,?,?,?, 'admin', 1)",
+    name, code || null, str(fd, "email"), str(fd, "position"), dept.dept, dept.sub, str(fd, "phone"));
   done("/custodians", `เพิ่ม ${name} ในรายชื่อผู้ดูแลแล้ว (บทบาทเป็นผู้ดูแลระบบ)`);
 }
 

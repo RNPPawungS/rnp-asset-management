@@ -5,7 +5,7 @@ import { SESSION_COOKIE, verify } from "./session";
 import { canSignIn } from "./auth";
 import { LOCALE, type Lang } from "./i18n";
 
-export type Member = { id: number; name: string; email: string | null; position: string | null; department_id?: number | null; role: string; is_custodian?: number };
+export type Member = { id: number; name: string; email: string | null; position: string | null; department_id?: number | null; sub_department_id?: number | null; role: string; is_custodian?: number };
 
 export const ASSET_STATUS: Record<string, { label: string; cls: string }> = {
   available: { label: "พร้อมใช้งาน", cls: "bg-emerald-100 text-emerald-800" },
@@ -98,8 +98,15 @@ export function num(fd: FormData, k: string): number | null {
   return v === "" ? null : Number(v);
 }
 
-/** Holders with their department name (แผนก) joined in as `department`. Add WHERE/ORDER BY using the `m.` alias. */
-export const MEMBERS_SQL = "SELECT m.*, d.name department FROM members m LEFT JOIN departments d ON d.id = m.department_id";
+/**
+ * Department columns for a query over `members m` joined with DEPT_JOIN: `department` is the label
+ * shown everywhere ("แผนก / แผนกย่อย"), `department_name` and `sub_department` are the two parts.
+ */
+export const DEPT_COLS = "d.name || COALESCE(' / ' || sd.name, '') department, d.name department_name, sd.name sub_department";
+export const DEPT_JOIN = "LEFT JOIN departments d ON d.id = m.department_id LEFT JOIN sub_departments sd ON sd.id = m.sub_department_id";
+
+/** Holders with their department label (แผนก / แผนกย่อย) joined in as `department`. Add WHERE/ORDER BY using the `m.` alias. */
+export const MEMBERS_SQL = `SELECT m.*, ${DEPT_COLS} FROM members m ${DEPT_JOIN}`;
 
 /** "EMP-0102 · Name (Position · Department)" for holder pickers. */
 export function personLabel(m: { employee_code?: string | null; name: string; position?: string | null; department?: string | null }) {

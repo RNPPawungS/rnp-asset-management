@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ListTools } from "@/components/list-tools";
 import { all, get } from "@/lib/db";
-import { ROLES } from "@/lib/util";
+import { DEPT_COLS, DEPT_JOIN, ROLES } from "@/lib/util";
 import { DepartmentSelect } from "@/components/department-select";
 import { Field, Flash, PageHeader } from "@/components/ui";
 import { MasterNote } from "@/components/master-note";
@@ -14,14 +14,15 @@ export default async function Holders({ searchParams }: { searchParams: Promise<
   const sp = await searchParams;
   const { t } = await getI18n();
   const me = await currentUser();
-  // ?department= comes from the department list; it narrows the holders to that department.
+  // ?department= (and ?sub=) come from the department list; they narrow the holders to that (sub-)department.
   const dept = sp.department ? get<{ id: number; name: string }>("SELECT * FROM departments WHERE id = ?", Number(sp.department)) : undefined;
+  const sub = dept && sp.sub ? get<{ id: number; name: string }>("SELECT * FROM sub_departments WHERE id = ? AND department_id = ?", Number(sp.sub), dept.id) : undefined;
   const members = all<any>(
-    `SELECT m.*, d.name department, (SELECT COUNT(*) FROM assets WHERE holder_id=m.id) held,
+    `SELECT m.*, ${DEPT_COLS}, (SELECT COUNT(*) FROM assets WHERE holder_id=m.id) held,
        (SELECT COUNT(*) FROM assets WHERE custodian_id=m.id) cared
-     FROM members m LEFT JOIN departments d ON d.id = m.department_id
-     ${dept ? "WHERE m.department_id = ?" : ""} ORDER BY m.name`,
-    ...(dept ? [dept.id] : []),
+     FROM members m ${DEPT_JOIN}
+     ${sub ? "WHERE m.sub_department_id = ?" : dept ? "WHERE m.department_id = ?" : ""} ORDER BY m.name`,
+    ...(sub ? [sub.id] : dept ? [dept.id] : []),
   );
   return (
     <>
@@ -37,7 +38,7 @@ export default async function Holders({ searchParams }: { searchParams: Promise<
       <MasterNote />
       {dept && (
         <div className="mb-4 flex flex-wrap items-center gap-2 text-sm text-zinc-600">
-          <span className="rounded-full border border-orange-200 bg-orange-50 px-2.5 py-0.5 text-orange-800">{t("แผนก")}: {dept.name}</span>
+          <span className="rounded-full border border-orange-200 bg-orange-50 px-2.5 py-0.5 text-orange-800">{t("แผนก")}: {dept.name}{sub ? ` / ${sub.name}` : ""}</span>
           <Link href="/members" className="text-xs hover:underline">{t("แสดงทุกแผนก")}</Link>
         </div>
       )}
@@ -84,7 +85,7 @@ export default async function Holders({ searchParams }: { searchParams: Promise<
           <Field label={t("รหัสพนักงาน")}><input name="employee_code" className="input font-mono" placeholder={t("เช่น EMP-0500")} /></Field>
           <Field label={t("ชื่อ-นามสกุล *")}><input name="name" required className="input" /></Field>
           <Field label={t("ตำแหน่ง")}><input name="position" className="input" /></Field>
-          <Field label={t("แผนก")}><DepartmentSelect defaultValue={dept?.id} /></Field>
+          <Field label={t("แผนก")}><DepartmentSelect defaultValue={dept?.id} subDefault={sub?.id} /></Field>
           <Field label={t("เบอร์โทร")}><input name="phone" className="input" /></Field>
           <Field label={t("อีเมล")} hint={t("อีเมล Google ขององค์กร ใช้สำหรับเข้าสู่ระบบ")}><input name="email" type="email" className="input" /></Field>
           <Field label={t("บทบาทในระบบ")}>
