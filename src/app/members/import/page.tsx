@@ -21,8 +21,8 @@ export default async function ImportMembers({ searchParams }: { searchParams: Pr
           </div>
           <div>
             <div className="font-medium text-zinc-800">{t("แบบที่ 2: คอลัมน์ทั่วไป")}</div>
-            <code className="mt-1 block break-all rounded bg-white p-2 text-xs">employee_code,name,position,phone,email,department</code>
-            <span className="mt-1 block text-xs">{t("คอลัมน์ department ใส่ชื่อแผนก ถ้ายังไม่มีในข้อมูลหลักจะเพิ่มแผนกใหม่ให้อัตโนมัติ")}</span>
+            <code className="mt-1 block break-all rounded bg-white p-2 text-xs">employee_code,name,position,phone,email,department,sub_department</code>
+            <span className="mt-1 block text-xs">{t("คอลัมน์ department ใส่ชื่อแผนก ถ้ายังไม่มีในข้อมูลหลักจะเพิ่มแผนกใหม่ให้อัตโนมัติ")} {t("คอลัมน์ sub_department (ไม่บังคับ) ใส่ชื่อแผนกย่อยในแผนกนั้น และจะเพิ่มให้อัตโนมัติเช่นกัน")}</span>
           </div>
         </div>
         <label className="block">

@@ -5,6 +5,8 @@ export function seed(db: Database.Database) {
     // Custodians (ผู้ดูแล) are the Administrators who sign in; everyone else is a holder only.
     const d = db.prepare("INSERT INTO departments (name) VALUES (?)");
     const dept = Object.fromEntries(["ฝ่ายไอที", "ฝ่ายการตลาด", "ฝ่ายผลิตสื่อ", "ฝ่ายบัญชี", "ฝ่ายขาย"].map((n) => [n, d.run(n).lastInsertRowid]));
+    const sd = db.prepare("INSERT INTO sub_departments (department_id, name) VALUES (?, ?)");
+    for (const n of ["IT Support", "Infrastructure"]) sd.run(dept["ฝ่ายไอที"], n);
     const m = db.prepare("INSERT INTO members (name, employee_code, email, position, department_id, role, phone, is_custodian) VALUES (?,?,?,?,?,?,?,?)");
     m.run("ผู้ดูแลระบบ", "EMP-0001", "admin@example.org", "ผู้ดูแลระบบ", dept["ฝ่ายไอที"], "admin", null, 1);
     m.run("สมชาย ใจดี", "EMP-0102", "somchai@example.org", "IT Support", dept["ฝ่ายไอที"], "admin", "081-234-5678", 1);

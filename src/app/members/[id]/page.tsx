@@ -70,7 +70,7 @@ export default async function HolderPage({ params, searchParams }: { params: Pro
           <Field label={t("รหัสพนักงาน")}><input name="employee_code" defaultValue={m.employee_code ?? ""} className="input font-mono" /></Field>
           <Field label={t("ชื่อ-นามสกุล")}><input name="name" defaultValue={m.name} required className="input" /></Field>
           <Field label={t("ตำแหน่ง")}><input name="position" defaultValue={m.position ?? ""} className="input" /></Field>
-          <Field label={t("แผนก")}><DepartmentSelect defaultValue={m.department_id} /></Field>
+          <Field label={t("แผนก")}><DepartmentSelect defaultValue={m.department_id} subDefault={m.sub_department_id} /></Field>
           <Field label={t("เบอร์โทร")}><input name="phone" defaultValue={m.phone ?? ""} className="input" /></Field>
           <Field label={t("อีเมล")}><input name="email" defaultValue={m.email ?? ""} className="input" /></Field>
           <Field label={t("บทบาทในระบบ")}>

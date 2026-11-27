@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS members (
   email TEXT,
   position TEXT, -- ตำแหน่ง (job title)
   department_id INTEGER REFERENCES departments(id) ON DELETE SET NULL, -- แผนก (master data)
+  sub_department_id INTEGER REFERENCES sub_departments(id) ON DELETE SET NULL, -- แผนกย่อย, always one of department_id's
   role TEXT NOT NULL DEFAULT 'member', -- admin | staff | member
   phone TEXT,
   is_custodian INTEGER NOT NULL DEFAULT 0, -- listed in the custodian list (ผู้ดูแล)
@@ -13,6 +14,13 @@ CREATE TABLE IF NOT EXISTS members (
 CREATE TABLE IF NOT EXISTS departments (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL UNIQUE
+);
+-- แผนกย่อย: each belongs to one department; names are unique within their department.
+CREATE TABLE IF NOT EXISTS sub_departments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  department_id INTEGER NOT NULL REFERENCES departments(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  UNIQUE (department_id, name)
 );
 CREATE TABLE IF NOT EXISTS categories (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

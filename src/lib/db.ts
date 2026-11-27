@@ -57,6 +57,7 @@ function migrate(db: Database.Database) {
   add("members", "department_id", "INTEGER REFERENCES departments(id) ON DELETE SET NULL");
   add("recurring_services", "latest_cost", "REAL");
   add("categories", "code", "TEXT");
+  add("members", "sub_department_id", "INTEGER REFERENCES sub_departments(id) ON DELETE SET NULL");
 
   // One-time data changes, tracked by PRAGMA user_version so each runs once per database.
   const steps: ((db: Database.Database) => void)[] = [

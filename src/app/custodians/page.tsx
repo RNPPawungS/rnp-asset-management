@@ -5,7 +5,7 @@ import { all } from "@/lib/db";
 import { Empty, Field, Flash, PageHeader } from "@/components/ui";
 import { addCustodian, removeCustodian } from "../actions";
 import { getI18n } from "@/lib/i18n/server";
-import { MEMBERS_SQL, personLabel } from "@/lib/util";
+import { DEPT_COLS, DEPT_JOIN, MEMBERS_SQL, personLabel } from "@/lib/util";
 import { DepartmentSelect } from "@/components/department-select";
 
 
@@ -13,8 +13,8 @@ export default async function Custodians({ searchParams }: { searchParams: Promi
   const sp = await searchParams;
   const { t, fmtMoney } = await getI18n();
   const custodians = all<any>(
-    `SELECT m.*, d.name department, COUNT(a.id) n, COALESCE(SUM(a.value), 0) v FROM members m
-     LEFT JOIN departments d ON d.id = m.department_id
+    `SELECT m.*, ${DEPT_COLS}, COUNT(a.id) n, COALESCE(SUM(a.value), 0) v FROM members m
+     ${DEPT_JOIN}
      LEFT JOIN assets a ON a.custodian_id = m.id AND a.status = 'in_custody'
      WHERE m.is_custodian = 1 GROUP BY m.id ORDER BY m.name`,
   );
