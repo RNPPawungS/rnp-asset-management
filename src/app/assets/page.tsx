@@ -100,7 +100,7 @@ export default async function Assets({ searchParams }: { searchParams: Promise<R
       <form id="labels" action="/labels" />
       <ListTools
         id="asset-list" className="card overflow-hidden" resetForm="asset-filter" emptyText={t("ไม่พบทรัพย์สินตามเงื่อนไข")}
-        extra={<><ExportLabelsButton list="asset-list" checkboxForm="labels" /><button form="labels" className="btn-secondary btn-sm" title={t("เลือกรายการเพื่อพิมพ์ป้าย QR")}>🖨️ {t("พิมพ์ป้าย QR")}</button></>}
+        extra={<><ExportLabelsButton list="asset-list" checkboxForm="labels" /><button form="labels" className="btn-secondary btn-sm" title={t("เลือกรายการเพื่อพิมพ์ป้าย QR")}>🖨️ {t("พิมพ์ป้าย QR")}</button><button form="labels" formAction="/labels/brother" className="btn-secondary btn-sm" title={t("พิมพ์ฉลากของรายการที่เลือกออกเครื่อง Brother D450 โดยตรง")}>🏷️ {t("พิมพ์ฉลาก Brother D450")}</button></>}
       >
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-zinc-100">
