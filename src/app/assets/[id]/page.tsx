@@ -151,6 +151,7 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
               <div className="w-40" dangerouslySetInnerHTML={{ __html: qr.svg }} />
               <div className="mt-2 font-mono text-sm">{a.rnp_code || a.code}</div>
               <a href={`/labels?ids=${a.id}`} className="btn-secondary btn-sm mt-3">🖨️ {t("พิมพ์ป้าย")}</a>
+              <a href={`/labels/brother?ids=${a.id}`} className="btn-secondary btn-sm mt-2">🏷️ {t("พิมพ์ฉลาก Brother D450")}</a>
             </div>
           </div>
 

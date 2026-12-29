@@ -216,3 +216,20 @@ sudo bash deploy/restore.sh /var/backups/rnp-assets/rnp-assets-YYYYMMDD-HHMMSS.t
 ## หมายเหตุ
 - ถ้าเครือข่ายต้องผ่าน proxy ให้ export `https_proxy` (และ `NODE_EXTRA_CA_CERTS` ถ้ามีใบรับรองขององค์กร) ก่อนรันสคริปต์ สคริปต์จะส่งค่าเหล่านี้ต่อให้ขั้นตอน `npm ci`
 - SQLite เหมาะกับผู้ใช้พร้อมกันหลักสิบถึงหลักร้อยคน ถ้าองค์กรใหญ่กว่านั้นควรย้ายไป PostgreSQL ในอนาคต
+
+## พิมพ์ฉลากออก Brother P-touch D450
+ใช้ไดรเวอร์เครื่องพิมพ์ของ Brother อย่างเดียว ไม่ต้องติดตั้งหรือเปิด P-touch Editor ตั้งค่าครั้งเดียวต่อ PC ที่ต่อเครื่องพิมพ์:
+
+1. ต่อ D450 กับ PC ด้วยสาย USB แล้วติดตั้ง Printer Driver ของ PT-D450 จาก [support.brother.com](https://support.brother.com/)
+2. Windows › Printers & scanners › Brother PT-D450 › Printing preferences ตั้งขนาดกระดาษให้ตรงกับเทปในเครื่อง (18 หรือ 12 mm)
+3. ในระบบ ติ๊กเลือกทรัพย์สิน กด "พิมพ์ฉลาก Brother D450" เลือกความกว้างเทปและความยาว แล้วกดพิมพ์
+4. ครั้งแรกในหน้าต่างพิมพ์ของ Chrome/Edge ให้เลือกเครื่อง Brother PT-D450 ระยะขอบ "ไม่มี" ขนาด 100% และลองพิมพ์ 1 ดวงก่อน
+
+D450 ใช้คันตัดเทปแบบกดเอง และรับเทปกว้างสุด 18 mm
+
+### (ไม่บังคับ) กดพิมพ์แล้วออกเครื่องเลย ไม่ขึ้นหน้าต่างพิมพ์
+ตั้ง D450 เป็นเครื่องพิมพ์เริ่มต้นของ Windows แล้วสร้างทางลัดแยกสำหรับงานพิมพ์ฉลาก (ทุกอย่างที่สั่งพิมพ์จากหน้าต่างนี้จะออกเครื่องพิมพ์เริ่มต้น จึงไม่ควรใช้พิมพ์เอกสาร A4):
+
+```
+"C:\Program Files\Google\Chrome\Application\chrome.exe" --kiosk-printing --user-data-dir="%LOCALAPPDATA%\RNPLabels" https://asset.rnpexpress.co.th/assets
+```
