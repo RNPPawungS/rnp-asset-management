@@ -58,7 +58,7 @@ for (const file of msgFiles) {
   for (const m of src.matchAll(/(["`])((?:(?!\1)[^\\\n]|\\.)*)\1/g)) {
     let s = m[2];
     if (!thai.test(s) || s.includes("SELECT")) continue;
-    if (m[1] === "`") s = s.replace(/\$\{[^}]*\}/g, (x) => (/\b(n|held|borrowed|length|seen\.get)\b/.test(x) ? "3" : "X"));
+    if (m[1] === "`") s = s.replace(/\$\{[^}]*\}/g, (x) => (/\b(n|held|borrowed|length|seen\w*\.get)\b/.test(x) ? "3" : "X"));
     else try { s = JSON.parse(`"${s}"`); } catch { continue; }
     // Pieces glued onto a message (e.g. ` (ข้าม …)`) are covered by the full-sentence template.
     if (/^ \(ข้าม/.test(s) || /^\$\{label\}/.test(m[2]) || /^ลบ\$\{what\}/.test(m[2]) || s === "X 3 รายการ") continue;

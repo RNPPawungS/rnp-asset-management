@@ -106,7 +106,7 @@ sudo bash deploy/rollback.sh
 ```
 
 ### อัปเดตผ่าน GitHub (แนะนำ)
-ซอร์สโค้ดอยู่ที่ private repo `milosatanz/rnp-asset-management` แก้โค้ดกับ Claude แล้ว Claude push ขึ้น GitHub จากนั้นเซิร์ฟเวอร์ดึงเวอร์ชันล่าสุดมาติดตั้งเองด้วย `deploy/update.sh` (fetch, ถ้ามีเวอร์ชันใหม่ค่อยรัน `install.sh` ซึ่งสำรองข้อมูล, build และสลับเวอร์ชันเหมือนเดิม) ไฟล์ตั้งค่าอยู่ที่ `/etc/rnp-assets` จึงไม่ถูกแตะ
+ซอร์สโค้ดอยู่ที่ private repo `RNPPawungS/rnp-asset-management` แก้โค้ดกับ Claude แล้ว Claude push ขึ้น GitHub จากนั้นเซิร์ฟเวอร์ดึงเวอร์ชันล่าสุดมาติดตั้งเองด้วย `deploy/update.sh` (fetch, ถ้ามีเวอร์ชันใหม่ค่อยรัน `install.sh` ซึ่งสำรองข้อมูล, build และสลับเวอร์ชันเหมือนเดิม) ไฟล์ตั้งค่าอยู่ที่ `/etc/rnp-assets` จึงไม่ถูกแตะ
 
 ตั้งค่าครั้งเดียวบนเซิร์ฟเวอร์ (ในฐานะ root)
 1. สร้าง deploy key (อ่านได้อย่างเดียว) ให้เซิร์ฟเวอร์ แล้วแสดง public key:
@@ -125,7 +125,7 @@ sudo bash deploy/rollback.sh
 4. clone ไว้แทนโฟลเดอร์ซอร์สเดิม (ของเดิมเก็บไว้ที่ `.old`) แล้วสร้างคำสั่งลัด และอัปเดตตัวเฝ้า `DEPLOY-NOW` ถ้าเปิดใช้อยู่:
    ```bash
    mv /root/asset-management /root/asset-management.old
-   git clone git@github.com:milosatanz/rnp-asset-management.git /root/asset-management
+   git clone git@github.com:RNPPawungS/rnp-asset-management.git /root/asset-management
    ln -sf /root/asset-management/deploy/update.sh /usr/local/bin/rnp-assets-update
    install -m 644 /root/asset-management/deploy/rnp-assets-deploy.* /etc/systemd/system/ && systemctl daemon-reload
    FORCE=1 rnp-assets-update   # ติดตั้งเวอร์ชันจาก GitHub ครั้งแรก
